@@ -136,8 +136,122 @@
       { id: "P4", name: "Mas Pri", active: true, score: 0, avatar: "" },
       { id: "P5", name: "Pa RT", active: true, score: 0, avatar: "" },
       { id: "P6", name: "Om Ari", active: true, score: 0, avatar: "" },
-      { id: "P7", name: "Pa Wahyu", active: true, score: 0, avatar: "" }
+      { id: "P7", name: "Om Kumis", active: true, score: 0, avatar: "" }
     ];
+
+    // 7 Karakter Kartun Orang Default (jika belum upload foto wajah)
+    function getDefaultCharacterSvg(index) {
+      const characters = [
+        // 0: Pa Haji — Peci Hitam, Kumis, Kacamata
+        `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <rect width="100" height="100" fill="#065f46"/>
+          <path d="M18 100 C20 76, 80 76, 82 100 Z" fill="#f8fafc"/>
+          <path d="M42 76 L50 88 L58 76 Z" fill="#10b981"/>
+          <circle cx="50" cy="49" r="22" fill="#f1c27d"/>
+          <!-- Peci Hitam -->
+          <path d="M29 36 C29 19, 71 19, 71 36 Z" fill="#0f172a"/>
+          <rect x="28" y="34" width="44" height="4.5" rx="2" fill="#1e293b"/>
+          <!-- Kacamata -->
+          <circle cx="41" cy="47" r="6" fill="none" stroke="#0f172a" stroke-width="2.1"/>
+          <circle cx="59" cy="47" r="6" fill="none" stroke="#0f172a" stroke-width="2.1"/>
+          <line x1="47" y1="47" x2="53" y2="47" stroke="#0f172a" stroke-width="2.1"/>
+          <circle cx="41" cy="47" r="2.2" fill="#0f172a"/>
+          <circle cx="59" cy="47" r="2.2" fill="#0f172a"/>
+          <!-- Kumis -->
+          <path d="M40 56 Q50 52 60 56 Q56 59 50 57.5 Q44 59 40 56 Z" fill="#1e293b"/>
+          <path d="M44 62 Q50 65 56 62" stroke="#7c2d12" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </svg>`,
+
+        // 1: Mas Sipur (Mas Pur) — Rada botak (rambut samping saja), tanpa kumis, kacamata
+        `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <rect width="100" height="100" fill="#0369a1"/>
+          <path d="M16 100 C20 75, 80 75, 84 100 Z" fill="#38bdf8"/>
+          <circle cx="50" cy="49" r="22" fill="#ffdbac"/>
+          <!-- Rada Botak: rambut tipis di samping kiri & kanan saja -->
+          <path d="M28 45 C27 36, 30 31, 34 32 C32 37, 31 42, 31 46 Z" fill="#1e293b"/>
+          <path d="M72 45 C73 36, 70 31, 66 32 C68 37, 69 42, 69 46 Z" fill="#1e293b"/>
+          <path d="M43 31 Q50 33 57 31" stroke="#d97706" stroke-width="1.3" fill="none" opacity="0.5"/>
+          <!-- Kacamata -->
+          <rect x="34.5" y="42.5" width="12" height="9" rx="2.5" fill="none" stroke="#0f172a" stroke-width="2.1"/>
+          <rect x="53.5" y="42.5" width="12" height="9" rx="2.5" fill="none" stroke="#0f172a" stroke-width="2.1"/>
+          <line x1="46.5" y1="47" x2="53.5" y2="47" stroke="#0f172a" stroke-width="2.1"/>
+          <circle cx="40.5" cy="47" r="2.2" fill="#0f172a"/>
+          <circle cx="59.5" cy="47" r="2.2" fill="#0f172a"/>
+          <!-- Tanpa kumis, senyum ramah -->
+          <path d="M42 58 Q50 64 58 58" stroke="#991b1b" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        </svg>`,
+
+        // 2: Bang Majid — Rada botak & kumis tipis
+        `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <rect width="100" height="100" fill="#991b1b"/>
+          <path d="M16 100 C20 75, 80 75, 84 100 Z" fill="#ef4444"/>
+          <circle cx="50" cy="49" r="22" fill="#e0ac69"/>
+          <!-- Rada Botak: rambut samping & sedikit helai tipis di tengah -->
+          <path d="M28 45 C27 36, 30 31, 34 32 C32 37, 31 42, 31 46 Z" fill="#0f172a"/>
+          <path d="M72 45 C73 36, 70 31, 66 32 C68 37, 69 42, 69 46 Z" fill="#0f172a"/>
+          <path d="M47 28 Q50 32 52 28" stroke="#0f172a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          <circle cx="42" cy="47" r="2.5" fill="#0f172a"/>
+          <circle cx="58" cy="47" r="2.5" fill="#0f172a"/>
+          <!-- Kumis Tipis -->
+          <path d="M41 55.5 Q50 53 59 55.5" stroke="#1e293b" stroke-width="2.1" fill="none" stroke-linecap="round"/>
+          <path d="M44 61 Q50 64 56 61" stroke="#7c2d12" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </svg>`,
+
+        // 3: Mas Pri — Botak plontos & tanpa kumis
+        `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <rect width="100" height="100" fill="#854d0e"/>
+          <path d="M16 100 C20 75, 80 75, 84 100 Z" fill="#facc15"/>
+          <!-- Kepala Botak Plontos -->
+          <circle cx="50" cy="49" r="22" fill="#ffdbac"/>
+          <path d="M38 33 Q45 29 53 31" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.65"/>
+          <circle cx="42" cy="48" r="2.6" fill="#18181b"/>
+          <circle cx="58" cy="48" r="2.6" fill="#18181b"/>
+          <!-- Tanpa kumis -->
+          <path d="M43 58 Q50 63 57 58" stroke="#7c2d12" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        </svg>`,
+
+        // 4: Pa RT — Botak kepala bulat & tanpa kumis
+        `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <rect width="100" height="100" fill="#4c1d95"/>
+          <path d="M15 100 C18 75, 82 75, 85 100 Z" fill="#c084fc"/>
+          <!-- Kepala Bulat Botak -->
+          <circle cx="50" cy="49" r="24" fill="#f1c27d"/>
+          <path d="M37 31 Q45 27 52 29" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.6"/>
+          <circle cx="41" cy="48" r="2.6" fill="#0f172a"/>
+          <circle cx="59" cy="48" r="2.6" fill="#0f172a"/>
+          <!-- Tanpa kumis, senyum lebar -->
+          <path d="M41 58 Q50 66 59 58" stroke="#7c2d12" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        </svg>`,
+
+        // 5: Om Ari — Masih muda, rambut rapi
+        `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <rect width="100" height="100" fill="#166534"/>
+          <path d="M16 100 C20 75, 80 75, 84 100 Z" fill="#4ade80"/>
+          <circle cx="50" cy="50" r="21" fill="#ffdbac"/>
+          <!-- Rambut Rapi Anak Muda -->
+          <path d="M29 44 C27 23, 73 22, 71 44 C66 33, 52 32, 42 35 C36 37, 32 40, 29 44 Z" fill="#1e293b"/>
+          <path d="M42 26 L44 35" stroke="#475569" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="42" cy="49" r="2.5" fill="#0f172a"/>
+          <circle cx="58" cy="49" r="2.5" fill="#0f172a"/>
+          <path d="M43 58 Q50 64 57 58" stroke="#7c2d12" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        </svg>`,
+
+        // 6: Om Kumis (Pengganti Pa Wahyu) — Rambut lurus & kumis tebal
+        `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <rect width="100" height="100" fill="#831843"/>
+          <path d="M16 100 C20 75, 80 75, 84 100 Z" fill="#f472b6"/>
+          <circle cx="50" cy="49" r="22" fill="#e0ac69"/>
+          <!-- Rambut Lurus -->
+          <path d="M28 45 C28 22, 72 22, 72 45 L69 36 L63 39 L57 35 L50 39 L43 35 L37 39 L31 36 Z" fill="#0f172a"/>
+          <circle cx="42" cy="46" r="2.6" fill="#0f172a"/>
+          <circle cx="58" cy="46" r="2.6" fill="#0f172a"/>
+          <!-- Kumis Tebal Gagah -->
+          <path d="M35 56 C38 50, 47 51, 50 54 C53 51, 62 50, 65 56 C61 60, 53 59, 50 57 C47 59, 39 60, 35 56 Z" fill="#0f172a"/>
+          <path d="M45 63 Q50 65 55 63" stroke="#7c2d12" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </svg>`
+      ];
+      return characters[index % characters.length];
+    }
   </script>
 
   <!-- INDIKATOR LOADING / SINKRONISASI AKTIF -->
@@ -155,6 +269,7 @@
       <span id="miniRoomBadge">UMUM</span> • R<span id="miniRoundBadge">0</span>
     </button>
     <span class="text-emerald-700">|</span>
+    <button onclick="toggleTtsVoice()" title="Suara Pengumuman" class="tts-toggle-btn text-xs px-1">🔊</button>
     <button onclick="syncFromCloud()" title="Sinkronkan" class="text-emerald-300 hover:text-white p-0.5">
       <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -205,6 +320,9 @@
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="toggleTtsVoice()" title="Aktif / Matikan Suara Pengumuman" class="tts-toggle-btn px-2 py-1.5 rounded-xl bg-emerald-900/70 hover:bg-emerald-800 border border-emerald-700/50 text-xs font-bold active:scale-95 transition">
+            🔊
+          </button>
           <button onclick="confirmResetScores()" title="Mulai Sesi Baru (Skor 0)" class="px-2 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-500/30 text-rose-300 text-[10px] sm:text-[11px] font-bold active:scale-95 transition">
             Sesi Baru
           </button>
@@ -222,6 +340,22 @@
         </div>
       </div>
     </header>
+
+    <!-- BANNER RINGKASAN PENGUMUMAN SUARA (TTS) -->
+    <div id="ttsAnnouncementBanner" class="hidden max-w-3xl mx-auto mt-1.5 px-3">
+      <div class="px-3 py-2 rounded-2xl bg-felt-950/90 border border-gold-500/40 flex items-center justify-between gap-2 shadow-lg">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-base shrink-0 animate-bounce">📢</span>
+          <p id="ttsAnnouncementText" class="text-[11px] sm:text-xs font-semibold text-emerald-100 line-clamp-2"></p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="replayLastAnnouncement()" title="Putar Ulang Suara" class="px-2 py-1 rounded-lg bg-amber-500/20 text-gold-400 border border-gold-500/40 text-[10px] font-extrabold active:scale-95">
+            Ulangi
+          </button>
+          <button onclick="closeTtsBanner()" class="text-emerald-400 hover:text-white text-base font-bold px-1">&times;</button>
+        </div>
+      </div>
+    </div>
 
     <!-- KONTEN UTAMA -->
     <main class="max-w-5xl mx-auto px-3 sm:px-4 pt-1.5 sm:pt-2">
@@ -562,7 +696,6 @@
     // =========================================================================
     function getWibNow() {
       const now = new Date();
-      // Geser ke UTC+7 secara matematis agar kebal terhadap setting timezone device/browser
       const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
       const wibDate = new Date(utcMs + 7 * 3600000);
 
@@ -587,6 +720,107 @@
       };
       updateClock();
       setInterval(updateClock, 15000);
+    }
+
+    // =========================================================================
+    // FITUR TEXT-TO-SPEECH (PENYIAR SKOR, CALON LURAH & CALON RT)
+    // =========================================================================
+    let isTtsEnabled = localStorage.getItem('texas_tts_enabled') !== 'false';
+    let lastTtsSpeechText = '';
+
+    function updateTtsButtonsUI() {
+      document.querySelectorAll('.tts-toggle-btn').forEach(btn => {
+        btn.textContent = isTtsEnabled ? '🔊' : '🔇';
+        btn.classList.toggle('opacity-50', !isTtsEnabled);
+      });
+    }
+
+    function toggleTtsVoice() {
+      isTtsEnabled = !isTtsEnabled;
+      localStorage.setItem('texas_tts_enabled', String(isTtsEnabled));
+      updateTtsButtonsUI();
+      if (isTtsEnabled) {
+        speakIndonesian('Suara pengumuman skor aktif!');
+        showToast('Suara pengumuman aktif 🔊');
+      } else {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        showToast('Suara pengumuman dimatikan 🔇');
+      }
+    }
+
+    function speakIndonesian(text) {
+      lastTtsSpeechText = text;
+      const banner = document.getElementById('ttsAnnouncementBanner');
+      const bannerText = document.getElementById('ttsAnnouncementText');
+      if (banner && bannerText) {
+        bannerText.textContent = text;
+        banner.classList.remove('hidden');
+      }
+
+      if (!isTtsEnabled || !('speechSynthesis' in window)) return;
+
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'id-ID';
+        utterance.rate = 1.03;
+        utterance.pitch = 1.05;
+
+        const voices = window.speechSynthesis.getVoices();
+        const idVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes('id'));
+        if (idVoice) utterance.voice = idVoice;
+
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {
+        console.warn('TTS tidak didukung di perangkat ini:', e);
+      }
+    }
+
+    function replayLastAnnouncement() {
+      if (lastTtsSpeechText) {
+        const prev = isTtsEnabled;
+        isTtsEnabled = true;
+        speakIndonesian(lastTtsSpeechText);
+        isTtsEnabled = prev;
+      }
+    }
+
+    function closeTtsBanner() {
+      document.getElementById('ttsAnnouncementBanner').classList.add('hidden');
+    }
+
+    function announceRoundResultTTS(roundNumber, activePlayers, scoresMap) {
+      let roundHighlights = [];
+      activePlayers.forEach(p => {
+        const sc = scoresMap[p.id] || 0;
+        if (sc >= 150) roundHighlights.push(`${p.name} nge-pray dapat plus 150`);
+        else if (sc >= 100) roundHighlights.push(`${p.name} habis kartu dapat plus 100`);
+        else if (sc <= -50) roundHighlights.push(`${p.name} kena bute minus ${Math.abs(sc)}`);
+      });
+
+      const roundPart = roundHighlights.length > 0
+        ? `Ronde ${roundNumber}, ${roundHighlights.join(', ')}. `
+        : `Score ronde ${roundNumber} masuk. `;
+
+      const sorted = [...activePlayers].sort((a, b) => b.score - a.score);
+      const leader = sorted[0];
+      const lowest = sorted[sorted.length - 1];
+
+      let lurahPart = '';
+      if (leader.score >= appState.targetScore) {
+        lurahPart = `Selamat! ${leader.name} tembus ${leader.score} poin dan sah menjadi Lurah! `;
+      } else {
+        const sisa = appState.targetScore - leader.score;
+        lurahPart = `Semangat ${leader.name}, memimpin ${leader.score} poin, tinggal ${sisa} poin lagi jadi Lurah! `;
+      }
+
+      let rtPart = '';
+      if (lowest && lowest.id !== leader.id) {
+        const lowScorePhrase = lowest.score < 0 ? `minus ${Math.abs(lowest.score)}` : `${lowest.score}`;
+        rtPart = `Hati-hati ${lowest.name}, poin terendah ${lowScorePhrase} siap-siap jadi RT, awas capek diempit!`;
+      }
+
+      speakIndonesian(roundPart + lurahPart + rtPart);
     }
 
     // =========================================================================
@@ -662,12 +896,15 @@
     // INISIALISASI, ORIENTASI LAYAR & PWA SERVICE WORKER
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
+      updateTtsButtonsUI();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+      }
       startLiveWibClock();
       registerServiceWorker();
       setupPwaInstallPrompt();
       autoAdjustHeaderForOrientation();
 
-      // Re-render posisi kursi & penyesuaian header otomatis saat HP diputar Portrait <-> Landscape
       window.addEventListener('resize', () => {
         autoAdjustHeaderForOrientation();
         const activePlayers = appState.players.filter(p => p.active);
@@ -848,7 +1085,7 @@
       updatePermissionUI();
     }
 
-    // Render Karakter & Kursi Pemain Duduk Mengelilingi Meja (Utuh di Portrait & Landscape)
+    // Render Karakter & Kursi Pemain Duduk Mengelilingi Meja
     function renderTableSeats(activePlayers) {
       const container = document.getElementById('tableSeatsContainer');
       if (!container) return;
@@ -856,15 +1093,7 @@
       const isLandscape = window.innerWidth > window.innerHeight;
       const count = activePlayers.length;
       const maxScore = Math.max(...activePlayers.map(p => p.score));
-      const avatarColors = [
-        'from-amber-400 to-orange-600 text-slate-950',
-        'from-emerald-400 to-teal-700 text-slate-950',
-        'from-sky-400 to-blue-700 text-white',
-        'from-rose-400 to-red-700 text-white',
-        'from-purple-400 to-indigo-700 text-white',
-        'from-lime-400 to-green-700 text-slate-950',
-        'from-pink-400 to-rose-700 text-white'
-      ];
+      const minScore = Math.min(...activePlayers.map(p => p.score));
 
       container.innerHTML = activePlayers.map((player, idx) => {
         const angleDeg = 90 + (360 / count) * idx;
@@ -874,16 +1103,12 @@
         const leftPct = 50 + radiusX * Math.cos(angleRad);
         const topPct = 50 + radiusY * Math.sin(angleRad);
 
+        const slotIndex = appState.players.findIndex(item => item.id === player.id);
+        const charIdx = slotIndex >= 0 ? slotIndex : idx;
+
         const isLurah = player.score >= appState.targetScore;
         const isLeader = player.score === maxScore && maxScore > 0;
-        const initials = player.name
-          .split(' ')
-          .map(w => w[0])
-          .join('')
-          .substring(0, 2)
-          .toUpperCase();
-
-        const colorClass = avatarColors[idx % avatarColors.length];
+        const isLowestRT = player.score === minScore && minScore < maxScore && appState.rounds.length > 0;
 
         return `
           <div
@@ -895,18 +1120,22 @@
               ? '<span class="text-sm sm:text-base leading-none -mb-1 drop-shadow">👑</span>'
               : isLeader
                 ? '<span class="text-xs leading-none -mb-0.5 drop-shadow">⭐</span>'
-                : ''}
+                : isLowestRT
+                  ? '<span class="px-1.5 py-0.2 rounded bg-rose-600 text-[8px] font-black text-white uppercase tracking-wider -mb-0.5 shadow">RT</span>'
+                  : ''}
 
-            <div class="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br ${colorClass} border-2 ${isLurah ? 'border-amber-300 ring-4 ring-amber-400/40' : 'border-white/90'} shadow-lg flex items-center justify-center font-black text-xs sm:text-sm group-hover:scale-110 transition">
-              ${player.avatar
-                ? `<img src="${player.avatar}" alt="${escapeHtml(player.name)}" class="w-full h-full object-cover rounded-full" />`
-                : `<span>${escapeHtml(initials)}</span>`}
+            <div class="relative w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-slate-900 border-2 ${isLurah ? 'border-amber-300 ring-4 ring-amber-400/40' : isLowestRT ? 'border-rose-400 ring-2 ring-rose-500/40' : 'border-white/90'} shadow-lg flex items-center justify-center group-hover:scale-110 transition">
+              <div class="w-full h-full rounded-full overflow-hidden">
+                ${player.avatar
+                  ? `<img src="${player.avatar}" alt="${escapeHtml(player.name)}" class="w-full h-full object-cover" />`
+                  : getDefaultCharacterSvg(charIdx)}
+              </div>
               <span class="absolute -bottom-1.5 px-1.5 py-0.2 rounded-full text-[10px] font-black shadow border ${player.score < 0 ? 'bg-rose-600 text-white border-rose-300' : isLurah ? 'bg-amber-400 text-slate-950 border-white' : 'bg-slate-950 text-emerald-300 border-emerald-500/50'}">
                 ${player.score}
               </span>
             </div>
 
-            <div class="mt-2 px-2 py-0.5 rounded-lg bg-slate-950/90 border ${isLurah ? 'border-gold-500 text-gold-400' : 'border-emerald-700/70 text-white'} text-[10px] sm:text-[11px] font-extrabold max-w-[84px] truncate shadow">
+            <div class="mt-2 px-2 py-0.5 rounded-lg bg-slate-950/90 border ${isLurah ? 'border-gold-500 text-gold-400' : isLowestRT ? 'border-rose-500/80 text-rose-300' : 'border-emerald-700/70 text-white'} text-[10px] sm:text-[11px] font-extrabold max-w-[84px] truncate shadow">
               ${escapeHtml(player.name)}
             </div>
           </div>
@@ -1087,6 +1316,9 @@
         showLurahCelebration(topLurah, roundNumber);
       }
 
+      // Bacakan pengumuman skor, calon Lurah, dan peringatan calon RT via Text-to-Speech
+      announceRoundResultTTS(roundNumber, appState.players.filter(p => p.active), scoresMap);
+
       clearRoundInputs();
       renderAll();
       switchTab('board');
@@ -1238,17 +1470,17 @@
             onchange="togglePlayerSlot('${p.id}', this)"
             class="w-5 h-5 rounded accent-amber-500 cursor-pointer shrink-0"
           />
-          <!-- Tombol Upload / Crop Foto Wajah -->
+          <!-- Tombol Upload / Crop Foto Wajah (atau Karakter Kartun Default) -->
           <button
             type="button"
             onclick="triggerAvatarPicker('${p.id}')"
             title="Pasang / Crop Foto Wajah"
-            class="relative w-10 h-10 rounded-full bg-emerald-900 border border-gold-500/60 flex items-center justify-center overflow-hidden shrink-0 group active:scale-95 transition"
+            class="relative w-10 h-10 rounded-full bg-slate-900 border border-gold-500/60 flex items-center justify-center overflow-hidden shrink-0 group active:scale-95 transition"
           >
             ${p.avatar
               ? `<img src="${p.avatar}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover" />`
-              : `<span class="text-xs font-black text-gold-400">#${idx + 1}</span>`}
-            <span class="absolute bottom-0 inset-x-0 bg-black/70 text-[9px] font-bold text-white leading-tight py-0.5">📷</span>
+              : getDefaultCharacterSvg(idx)}
+            <span class="absolute bottom-0 inset-x-0 bg-black/75 text-[9px] font-bold text-white leading-tight py-0.5">📷</span>
           </button>
           <input
             type="text"
@@ -1340,7 +1572,6 @@
       drawCropCanvas();
     }
 
-    // Event Mouse & Touch untuk Menggeser Foto di Kanvas Crop
     (function setupCropDragEvents() {
       window.addEventListener('DOMContentLoaded', () => {
         const canvas = document.getElementById('cropCanvas');
@@ -1383,7 +1614,6 @@
       if (!cropTargetPlayerId || !cropImageObj) return;
       const srcCanvas = document.getElementById('cropCanvas');
 
-      // Render ke ukuran ringkas 140x140 JPEG agar ringan disimpan ke Google Sheets
       const outCanvas = document.createElement('canvas');
       outCanvas.width = 140;
       outCanvas.height = 140;
@@ -1408,7 +1638,7 @@
       }
       closeCropModal();
       renderAll();
-      showToast('Foto wajah dihapus');
+      showToast('Kembali ke karakter kartun default');
     }
 
     function closeCropModal() {
@@ -1468,7 +1698,7 @@
     function confirmResetDefaultPlayers() {
       openConfirmModal(
         'Reset ke Nama Awal?',
-        'Semua nama pemain akan dikembalikan ke daftar awal (Pa Haji, Mas Sipur, Bang Majid, Mas Pri, Pa RT, Om Ari, Pa Wahyu) dengan 7 pemain aktif.',
+        'Semua nama pemain akan dikembalikan ke daftar awal (Pa Haji, Mas Sipur, Bang Majid, Mas Pri, Pa RT, Om Ari, Om Kumis) dengan 7 pemain aktif.',
         async () => {
           appState.players = appState.players.map((p, idx) => ({
             ...p,
