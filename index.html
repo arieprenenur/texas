@@ -803,6 +803,12 @@
         : `Score ronde ${roundNumber} masuk. `;
 
       const sorted = [...activePlayers].sort((a, b) => b.score - a.score);
+      const standingsList = sorted.map((p, idx) => {
+        const scText = p.score < 0 ? `minus ${Math.abs(p.score)}` : `${p.score}`;
+        return `${idx + 1}, ${p.name} ${scText}`;
+      }).join('; ');
+      const standingsPart = `Klasemen sementara: ${standingsList}. `;
+
       const leader = sorted[0];
       const lowest = sorted[sorted.length - 1];
 
@@ -811,16 +817,16 @@
         lurahPart = `Selamat! ${leader.name} tembus ${leader.score} poin dan sah menjadi Lurah! `;
       } else {
         const sisa = appState.targetScore - leader.score;
-        lurahPart = `Semangat ${leader.name}, memimpin ${leader.score} poin, tinggal ${sisa} poin lagi jadi Lurah! `;
+        lurahPart = `Semangat ${leader.name}, tinggal ${sisa} poin lagi jadi Lurah! `;
       }
 
       let rtPart = '';
       if (lowest && lowest.id !== leader.id) {
         const lowScorePhrase = lowest.score < 0 ? `minus ${Math.abs(lowest.score)}` : `${lowest.score}`;
-        rtPart = `Hati-hati ${lowest.name}, poin terendah ${lowScorePhrase} siap-siap jadi RT, awas capek diempit!`;
+        rtPart = `Hati-hati ${lowest.name}, posisi terbawah ${lowScorePhrase} siap-siap jadi RT, awas capek diempit!`;
       }
 
-      speakIndonesian(roundPart + lurahPart + rtPart);
+      speakIndonesian(roundPart + standingsPart + lurahPart + rtPart);
     }
 
     // =========================================================================
