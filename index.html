@@ -726,7 +726,8 @@
     // FITUR TEXT-TO-SPEECH (PENYIAR SKOR, CALON LURAH & CALON RT)
     // =========================================================================
     let isTtsEnabled = localStorage.getItem('texas_tts_enabled') !== 'false';
-    let lastTtsSpeechText = '';
+    let lastTtsSegments = [];
+    let ttsQueueTimer = null;
 
     function updateTtsButtonsUI() {
       document.querySelectorAll('.tts-toggle-btn').forEach(btn => {
@@ -735,52 +736,90 @@
       });
     }
 
+    function stopTtsSpeech() {
+      if (ttsQueueTimer) {
+        clearTimeout(ttsQueueTimer);
+        ttsQueueTimer = null;
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
     function toggleTtsVoice() {
       isTtsEnabled = !isTtsEnabled;
       localStorage.setItem('texas_tts_enabled', String(isTtsEnabled));
       updateTtsButtonsUI();
       if (isTtsEnabled) {
-        speakIndonesian('Suara pengumuman skor aktif!');
+        speakIndonesian(['Suara pengumuman skor aktif!']);
         showToast('Suara pengumuman aktif 🔊');
       } else {
-        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        stopTtsSpeech();
         showToast('Suara pengumuman dimatikan 🔇');
       }
     }
 
-    function speakIndonesian(text) {
-      lastTtsSpeechText = text;
+    // Membacakan potongan kalimat berurutan dengan jeda alami seperti orang bicara
+    function speakIndonesian(segmentsOrText) {
+      const segments = Array.isArray(segmentsOrText)
+        ? segmentsOrText.filter(s => s && s.trim() !== '')
+        : [String(segmentsOrText || '').trim()].filter(Boolean);
+
+      if (segments.length === 0) return;
+      lastTtsSegments = segments;
+
       const banner = document.getElementById('ttsAnnouncementBanner');
       const bannerText = document.getElementById('ttsAnnouncementText');
       if (banner && bannerText) {
-        bannerText.textContent = text;
+        bannerText.textContent = segments.join(' • ');
         banner.classList.remove('hidden');
       }
 
       if (!isTtsEnabled || !('speechSynthesis' in window)) return;
 
       try {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'id-ID';
-        utterance.rate = 1.03;
-        utterance.pitch = 1.05;
-
+        stopTtsSpeech();
         const voices = window.speechSynthesis.getVoices();
         const idVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes('id'));
-        if (idVoice) utterance.voice = idVoice;
 
-        window.speechSynthesis.speak(utterance);
+        let idx = 0;
+        const speakNext = () => {
+          if (!isTtsEnabled || idx >= segments.length) return;
+          const utterance = new SpeechSynthesisUtterance(segments[idx]);
+          utterance.lang = 'id-ID';
+          utterance.rate = 0.98;
+          utterance.pitch = 1.03;
+          if (idVoice) utterance.voice = idVoice;
+
+          utterance.onend = () => {
+            idx++;
+            if (idx < segments.length && isTtsEnabled) {
+              // Jeda alami 400ms antar nama / antar kalimat
+              ttsQueueTimer = setTimeout(speakNext, 400);
+            }
+          };
+
+          utterance.onerror = () => {
+            idx++;
+            if (idx < segments.length && isTtsEnabled) {
+              ttsQueueTimer = setTimeout(speakNext, 350);
+            }
+          };
+
+          window.speechSynthesis.speak(utterance);
+        };
+
+        speakNext();
       } catch (e) {
         console.warn('TTS tidak didukung di perangkat ini:', e);
       }
     }
 
     function replayLastAnnouncement() {
-      if (lastTtsSpeechText) {
+      if (lastTtsSegments.length > 0) {
         const prev = isTtsEnabled;
         isTtsEnabled = true;
-        speakIndonesian(lastTtsSpeechText);
+        speakIndonesian(lastTtsSegments);
         isTtsEnabled = prev;
       }
     }
@@ -790,43 +829,47 @@
     }
 
     function announceRoundResultTTS(roundNumber, activePlayers, scoresMap) {
+      const speechQueue = [];
+
       let roundHighlights = [];
       activePlayers.forEach(p => {
         const sc = scoresMap[p.id] || 0;
-        if (sc >= 150) roundHighlights.push(`${p.name} nge-pray dapat plus 150`);
-        else if (sc >= 100) roundHighlights.push(`${p.name} habis kartu dapat plus 100`);
-        else if (sc <= -50) roundHighlights.push(`${p.name} kena bute minus ${Math.abs(sc)}`);
+        if (sc >= 150) roundHighlights.push(`${p.name} nge-pray dapat plus 150.`);
+        else if (sc >= 100) roundHighlights.push(`${p.name} habis kartu dapat plus 100.`);
+        else if (sc <= -50) roundHighlights.push(`${p.name} kena bute minus ${Math.abs(sc)}.`);
       });
 
-      const roundPart = roundHighlights.length > 0
-        ? `Ronde ${roundNumber}, ${roundHighlights.join(', ')}. `
-        : `Score ronde ${roundNumber} masuk. `;
+      if (roundHighlights.length > 0) {
+        speechQueue.push(`Ronde ${roundNumber}.`);
+        roundHighlights.forEach(item => speechQueue.push(item));
+      } else {
+        speechQueue.push(`Score ronde ${roundNumber} masuk.`);
+      }
 
+      // Bacakan klasemen sementara satu per satu dengan jeda alami antar nama
+      speechQueue.push('Klasemen sementara.');
       const sorted = [...activePlayers].sort((a, b) => b.score - a.score);
-      const standingsList = sorted.map((p, idx) => {
+      sorted.forEach(p => {
         const scText = p.score < 0 ? `minus ${Math.abs(p.score)}` : `${p.score}`;
-        return `${idx + 1}, ${p.name} ${scText}`;
-      }).join('; ');
-      const standingsPart = `Klasemen sementara: ${standingsList}. `;
+        speechQueue.push(`${p.name}, ${scText}.`);
+      });
 
       const leader = sorted[0];
       const lowest = sorted[sorted.length - 1];
 
-      let lurahPart = '';
       if (leader.score >= appState.targetScore) {
-        lurahPart = `Selamat! ${leader.name} tembus ${leader.score} poin dan sah menjadi Lurah! `;
+        speechQueue.push(`Selamat! ${leader.name} tembus ${leader.score} poin dan sah menjadi Lurah!`);
       } else {
         const sisa = appState.targetScore - leader.score;
-        lurahPart = `Semangat ${leader.name}, tinggal ${sisa} poin lagi jadi Lurah! `;
+        speechQueue.push(`Semangat ${leader.name}, tinggal ${sisa} poin lagi jadi Lurah!`);
       }
 
-      let rtPart = '';
       if (lowest && lowest.id !== leader.id) {
         const lowScorePhrase = lowest.score < 0 ? `minus ${Math.abs(lowest.score)}` : `${lowest.score}`;
-        rtPart = `Hati-hati ${lowest.name}, posisi terbawah ${lowScorePhrase} siap-siap jadi RT, awas capek diempit!`;
+        speechQueue.push(`Hati-hati ${lowest.name}, posisi terbawah ${lowScorePhrase} siap-siap jadi RT, awas capek diempit!`);
       }
 
-      speakIndonesian(roundPart + standingsPart + lurahPart + rtPart);
+      speakIndonesian(speechQueue);
     }
 
     // =========================================================================
