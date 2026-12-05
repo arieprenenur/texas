@@ -79,7 +79,6 @@
       animation: pulseGold 2s infinite;
       border-color: #d4af37 !important;
     }
-    /* Meja Kartu Full-Screen & Proporsional untuk Portrait maupun Landscape */
     .poker-table {
       background: radial-gradient(ellipse at center, #15803d 0%, #065f46 58%, #022c22 100%);
       box-shadow:
@@ -128,7 +127,7 @@
     const IS_PREVIEW = false; // Terhubung ke Google Apps Script Live
     const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycby_H90MdLmrmvevAlIEQFOnmt1hvnVtngFXze4Y9dD9u4Ikj1qWAnI_yOOubIFre_FT8w/exec";
 
-    // Daftar Nama Pemain Default (Maksimal 7 Orang)
+    // Daftar Roster Pemain (Maksimal 6 duduk di meja, selebihnya cadangan & bisa ditambah)
     const DEFAULT_PLAYERS = [
       { id: "P1", name: "Pa Haji", active: true, score: 0, avatar: "" },
       { id: "P2", name: "Mas Sipur", active: true, score: 0, avatar: "" },
@@ -136,10 +135,10 @@
       { id: "P4", name: "Mas Pri", active: true, score: 0, avatar: "" },
       { id: "P5", name: "Pa RT", active: true, score: 0, avatar: "" },
       { id: "P6", name: "Om Ari", active: true, score: 0, avatar: "" },
-      { id: "P7", name: "Om Kumis", active: true, score: 0, avatar: "" }
+      { id: "P7", name: "Om Kumis", active: false, score: 0, avatar: "" }
     ];
 
-    // 7 Karakter Kartun Orang Default (jika belum upload foto wajah)
+    // Karakter Kartun Orang Default (jika belum upload foto wajah)
     function getDefaultCharacterSvg(index) {
       const characters = [
         // 0: Pa Haji — Peci Hitam, Kumis, Kacamata
@@ -148,36 +147,30 @@
           <path d="M18 100 C20 76, 80 76, 82 100 Z" fill="#f8fafc"/>
           <path d="M42 76 L50 88 L58 76 Z" fill="#10b981"/>
           <circle cx="50" cy="49" r="22" fill="#f1c27d"/>
-          <!-- Peci Hitam -->
           <path d="M29 36 C29 19, 71 19, 71 36 Z" fill="#0f172a"/>
           <rect x="28" y="34" width="44" height="4.5" rx="2" fill="#1e293b"/>
-          <!-- Kacamata -->
           <circle cx="41" cy="47" r="6" fill="none" stroke="#0f172a" stroke-width="2.1"/>
           <circle cx="59" cy="47" r="6" fill="none" stroke="#0f172a" stroke-width="2.1"/>
           <line x1="47" y1="47" x2="53" y2="47" stroke="#0f172a" stroke-width="2.1"/>
           <circle cx="41" cy="47" r="2.2" fill="#0f172a"/>
           <circle cx="59" cy="47" r="2.2" fill="#0f172a"/>
-          <!-- Kumis -->
           <path d="M40 56 Q50 52 60 56 Q56 59 50 57.5 Q44 59 40 56 Z" fill="#1e293b"/>
           <path d="M44 62 Q50 65 56 62" stroke="#7c2d12" stroke-width="2" fill="none" stroke-linecap="round"/>
         </svg>`,
 
-        // 1: Mas Sipur (Mas Pur) — Rada botak (rambut samping saja), tanpa kumis, kacamata
+        // 1: Mas Sipur — Rada botak, tanpa kumis, kacamata
         `<svg viewBox="0 0 100 100" class="w-full h-full">
           <rect width="100" height="100" fill="#0369a1"/>
           <path d="M16 100 C20 75, 80 75, 84 100 Z" fill="#38bdf8"/>
           <circle cx="50" cy="49" r="22" fill="#ffdbac"/>
-          <!-- Rada Botak: rambut tipis di samping kiri & kanan saja -->
           <path d="M28 45 C27 36, 30 31, 34 32 C32 37, 31 42, 31 46 Z" fill="#1e293b"/>
           <path d="M72 45 C73 36, 70 31, 66 32 C68 37, 69 42, 69 46 Z" fill="#1e293b"/>
           <path d="M43 31 Q50 33 57 31" stroke="#d97706" stroke-width="1.3" fill="none" opacity="0.5"/>
-          <!-- Kacamata -->
           <rect x="34.5" y="42.5" width="12" height="9" rx="2.5" fill="none" stroke="#0f172a" stroke-width="2.1"/>
           <rect x="53.5" y="42.5" width="12" height="9" rx="2.5" fill="none" stroke="#0f172a" stroke-width="2.1"/>
           <line x1="46.5" y1="47" x2="53.5" y2="47" stroke="#0f172a" stroke-width="2.1"/>
           <circle cx="40.5" cy="47" r="2.2" fill="#0f172a"/>
           <circle cx="59.5" cy="47" r="2.2" fill="#0f172a"/>
-          <!-- Tanpa kumis, senyum ramah -->
           <path d="M42 58 Q50 64 58 58" stroke="#991b1b" stroke-width="2.4" fill="none" stroke-linecap="round"/>
         </svg>`,
 
@@ -186,13 +179,11 @@
           <rect width="100" height="100" fill="#991b1b"/>
           <path d="M16 100 C20 75, 80 75, 84 100 Z" fill="#ef4444"/>
           <circle cx="50" cy="49" r="22" fill="#e0ac69"/>
-          <!-- Rada Botak: rambut samping & sedikit helai tipis di tengah -->
           <path d="M28 45 C27 36, 30 31, 34 32 C32 37, 31 42, 31 46 Z" fill="#0f172a"/>
           <path d="M72 45 C73 36, 70 31, 66 32 C68 37, 69 42, 69 46 Z" fill="#0f172a"/>
           <path d="M47 28 Q50 32 52 28" stroke="#0f172a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
           <circle cx="42" cy="47" r="2.5" fill="#0f172a"/>
           <circle cx="58" cy="47" r="2.5" fill="#0f172a"/>
-          <!-- Kumis Tipis -->
           <path d="M41 55.5 Q50 53 59 55.5" stroke="#1e293b" stroke-width="2.1" fill="none" stroke-linecap="round"/>
           <path d="M44 61 Q50 64 56 61" stroke="#7c2d12" stroke-width="2" fill="none" stroke-linecap="round"/>
         </svg>`,
@@ -201,12 +192,10 @@
         `<svg viewBox="0 0 100 100" class="w-full h-full">
           <rect width="100" height="100" fill="#854d0e"/>
           <path d="M16 100 C20 75, 80 75, 84 100 Z" fill="#facc15"/>
-          <!-- Kepala Botak Plontos -->
           <circle cx="50" cy="49" r="22" fill="#ffdbac"/>
           <path d="M38 33 Q45 29 53 31" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.65"/>
           <circle cx="42" cy="48" r="2.6" fill="#18181b"/>
           <circle cx="58" cy="48" r="2.6" fill="#18181b"/>
-          <!-- Tanpa kumis -->
           <path d="M43 58 Q50 63 57 58" stroke="#7c2d12" stroke-width="2.5" fill="none" stroke-linecap="round"/>
         </svg>`,
 
@@ -214,12 +203,10 @@
         `<svg viewBox="0 0 100 100" class="w-full h-full">
           <rect width="100" height="100" fill="#4c1d95"/>
           <path d="M15 100 C18 75, 82 75, 85 100 Z" fill="#c084fc"/>
-          <!-- Kepala Bulat Botak -->
           <circle cx="50" cy="49" r="24" fill="#f1c27d"/>
           <path d="M37 31 Q45 27 52 29" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.6"/>
           <circle cx="41" cy="48" r="2.6" fill="#0f172a"/>
           <circle cx="59" cy="48" r="2.6" fill="#0f172a"/>
-          <!-- Tanpa kumis, senyum lebar -->
           <path d="M41 58 Q50 66 59 58" stroke="#7c2d12" stroke-width="2.6" fill="none" stroke-linecap="round"/>
         </svg>`,
 
@@ -228,7 +215,6 @@
           <rect width="100" height="100" fill="#166534"/>
           <path d="M16 100 C20 75, 80 75, 84 100 Z" fill="#4ade80"/>
           <circle cx="50" cy="50" r="21" fill="#ffdbac"/>
-          <!-- Rambut Rapi Anak Muda -->
           <path d="M29 44 C27 23, 73 22, 71 44 C66 33, 52 32, 42 35 C36 37, 32 40, 29 44 Z" fill="#1e293b"/>
           <path d="M42 26 L44 35" stroke="#475569" stroke-width="1.5" stroke-linecap="round"/>
           <circle cx="42" cy="49" r="2.5" fill="#0f172a"/>
@@ -236,18 +222,15 @@
           <path d="M43 58 Q50 64 57 58" stroke="#7c2d12" stroke-width="2.4" fill="none" stroke-linecap="round"/>
         </svg>`,
 
-        // 6: Om Kumis (Pengganti Pa Wahyu) — Rambut lurus & kumis tebal
+        // 6: Om Kumis — Rambut lurus & kumis tebal
         `<svg viewBox="0 0 100 100" class="w-full h-full">
-          <rect width="100" height="100" fill="#831843"/>
+          <rect width="100" height="100" fill="#9d174d"/>
           <path d="M16 100 C20 75, 80 75, 84 100 Z" fill="#f472b6"/>
-          <circle cx="50" cy="49" r="22" fill="#e0ac69"/>
-          <!-- Rambut Lurus -->
-          <path d="M28 45 C28 22, 72 22, 72 45 L69 36 L63 39 L57 35 L50 39 L43 35 L37 39 L31 36 Z" fill="#0f172a"/>
-          <circle cx="42" cy="46" r="2.6" fill="#0f172a"/>
-          <circle cx="58" cy="46" r="2.6" fill="#0f172a"/>
-          <!-- Kumis Tebal Gagah -->
-          <path d="M35 56 C38 50, 47 51, 50 54 C53 51, 62 50, 65 56 C61 60, 53 59, 50 57 C47 59, 39 60, 35 56 Z" fill="#0f172a"/>
-          <path d="M45 63 Q50 65 55 63" stroke="#7c2d12" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <circle cx="50" cy="50" r="21" fill="#e0ac69"/>
+          <path d="M28 46 C27 23, 73 23, 72 46 L68 38 L61 36 L55 39 L49 36 L43 39 L37 36 L31 39 Z" fill="#0f172a"/>
+          <circle cx="42" cy="48" r="2.5" fill="#0f172a"/>
+          <circle cx="58" cy="48" r="2.5" fill="#0f172a"/>
+          <path d="M35 58 C39 51, 47 52, 50 55 C53 52, 61 51, 65 58 C60 60, 54 58.5, 50 57.5 C46 58.5, 40 60, 35 58 Z" fill="#0f172a"/>
         </svg>`
       ];
       return characters[index % characters.length];
@@ -314,7 +297,7 @@
               <span id="modeBadge" class="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">LIVE</span>
             </div>
             <p class="text-[10px] text-emerald-300/80 truncate">
-              Sesi #<span id="sessionNumber" class="font-bold text-white">1</span> • Ronde <span id="totalRoundsDisplay" class="font-bold text-gold-400">0</span> • <span id="activePlayerCountBadge" class="font-semibold text-white">7 Pemain</span> • <span id="liveWibClock" class="text-emerald-200 font-semibold">--:-- WIB</span>
+              Sesi #<span id="sessionNumber" class="font-bold text-white">1</span> • Ronde <span id="totalRoundsDisplay" class="font-bold text-gold-400">0</span> • <span id="activePlayerCountBadge" class="font-semibold text-white">6 Pemain</span> • <span id="liveWibClock" class="text-emerald-200 font-semibold">--:-- WIB</span>
             </p>
           </div>
         </div>
@@ -465,7 +448,7 @@
         </div>
       </section>
 
-      <!-- TAB 4: PENGATURAN PEMAIN, KODE MEJA & RESET TOTAL -->
+      <!-- TAB 4: PENGATURAN PEMAIN (ROSTER & CADANGAN), KODE MEJA & RESET TOTAL -->
       <section id="view-settings" class="hidden space-y-4 pt-1">
         <div class="grid grid-cols-1 landscape:grid-cols-2 gap-4 items-start">
           <div class="space-y-4">
@@ -504,24 +487,34 @@
             </div>
           </div>
 
-          <!-- Pengaturan Pemain -->
-          <div class="glass-card rounded-2xl p-4 space-y-4">
+          <!-- Pengaturan Roster & Cadangan Pemain (Maksimal 6 Duduk di Meja) -->
+          <div class="glass-card rounded-2xl p-4 space-y-3.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 class="text-base font-extrabold text-white">Daftar Pemain (2 – 7 Orang)</h2>
-                <p class="text-xs text-emerald-300/80">Centang pemain yang ikut duduk di meja.</p>
+                <h2 class="text-base font-extrabold text-white">Roster & Cadangan Pemain</h2>
+                <p class="text-xs text-emerald-300/80">Centang <b>2 – 6 pemain</b> yang duduk main; sisanya jadi cadangan.</p>
               </div>
               <button type="button" onclick="confirmResetDefaultPlayers()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-bold active:scale-95 transition">
                 Reset Nama Awal
               </button>
             </div>
 
+            <!-- Tambah Pemain Baru ke Daftar Roster -->
+            <div class="flex gap-2">
+              <input type="text" id="newPlayerNameInput" placeholder="Tambah nama pemain baru ke list..." maxlength="24"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();addNewPlayerToRoster();}"
+                class="flex-1 px-3.5 py-2 rounded-xl bg-felt-950 border border-emerald-700/70 text-xs sm:text-sm font-bold text-white placeholder-emerald-600 focus:outline-none focus:border-gold-500" />
+              <button type="button" onclick="addNewPlayerToRoster()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black uppercase tracking-wide active:scale-95 transition shrink-0">
+                + Tambah
+              </button>
+            </div>
+
             <div class="space-y-2">
               <div class="flex items-center justify-between">
-                <label class="text-xs font-bold uppercase tracking-wider text-emerald-300">Slot Pemain</label>
-                <span id="settingsActiveCounter" class="text-xs font-bold text-gold-400">7 / 7 Aktif</span>
+                <label class="text-xs font-bold uppercase tracking-wider text-emerald-300">Pilih Pemain di Meja</label>
+                <span id="settingsActiveCounter" class="text-xs font-bold text-gold-400">6 / 6 Kursi Terisi</span>
               </div>
-              <div id="playerSettingsList" class="space-y-2"></div>
+              <div id="playerSettingsList" class="space-y-2 max-h-80 overflow-y-auto pr-0.5"></div>
             </div>
 
             <button onclick="savePlayerSettings()" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-black text-sm uppercase tracking-wide shadow-lg active:scale-95 transition">
@@ -534,7 +527,7 @@
     </main>
   </div>
 
-  <!-- FOOTER (OTOMATIS TERSEMBUNYI DI HALAMAN MEJA LANDSCAPE AGAR FULL SCREEN) -->
+  <!-- FOOTER -->
   <footer id="mainFooter" class="max-w-5xl mx-auto w-full px-4 pt-2 pb-1 text-center landscape:hidden">
     <p class="text-[11px] font-medium text-emerald-300/60 tracking-wide">
       ©2026 Develop by <span class="text-gold-400/90 font-semibold">Kang AI</span> [0812-2119-0018]
@@ -628,14 +621,11 @@
         <button onclick="closeCropModal()" class="text-emerald-300 text-xl font-bold">&times;</button>
       </div>
 
-      <!-- Area Kanvas Crop Lingkaran Interaktif -->
       <div class="relative mx-auto w-56 h-56 rounded-full overflow-hidden border-4 border-gold-500 shadow-inner bg-slate-950 touch-none cursor-grab active:cursor-grabbing">
         <canvas id="cropCanvas" width="224" height="224" class="w-full h-full block"></canvas>
-        <!-- Garis bantu tengah wajah -->
         <div class="pointer-events-none absolute inset-0 rounded-full ring-2 ring-inset ring-white/30"></div>
       </div>
 
-      <!-- Kontrol Zoom -->
       <div class="space-y-1.5 px-1">
         <div class="flex items-center justify-between text-[11px] font-bold text-emerald-300">
           <span>Perkecil</span>
@@ -691,6 +681,8 @@
   <div id="toast" class="fixed top-12 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-xl bg-slate-950/95 border border-gold-500/50 text-white text-xs font-bold shadow-xl whitespace-nowrap"></div>
 
   <script>
+    const MAX_TABLE_PLAYERS = 6;
+
     // =========================================================================
     // UTILITAS WAKTU WIB MUTLAK (UTC+7 / ASIA JAKARTA)
     // =========================================================================
@@ -759,7 +751,6 @@
       }
     }
 
-    // Membacakan potongan kalimat berurutan dengan jeda alami seperti orang bicara
     function speakIndonesian(segmentsOrText) {
       const segments = Array.isArray(segmentsOrText)
         ? segmentsOrText.filter(s => s && s.trim() !== '')
@@ -794,7 +785,6 @@
           utterance.onend = () => {
             idx++;
             if (idx < segments.length && isTtsEnabled) {
-              // Jeda alami 400ms antar nama / antar kalimat
               ttsQueueTimer = setTimeout(speakNext, 400);
             }
           };
@@ -846,7 +836,6 @@
         speechQueue.push(`Score ronde ${roundNumber} masuk.`);
       }
 
-      // Bacakan klasemen sementara satu per satu dengan jeda alami antar nama
       speechQueue.push('Klasemen sementara.');
       const sorted = [...activePlayers].sort((a, b) => b.score - a.score);
       sorted.forEach(p => {
@@ -865,7 +854,7 @@
       }
 
       if (lowest && lowest.id !== leader.id && lowest.score < -150) {
-        speechQueue.push(`Hati-hati ${lowest.name}, posisi terbawah minus ${Math.abs(lowest.score)} siap-siap jadi RT, tugas ngocok dan awa diempiit! , nyerii pisan rasana`);
+        speechQueue.push(`Hati-hati ${lowest.name}, posisi terbawah minus ${Math.abs(lowest.score)} siap-siap jadi RT, awas capek ngocok dan sakit diempit!`);
       }
 
       speakIndonesian(speechQueue);
@@ -895,8 +884,7 @@
         mini.classList.add('hidden');
         document.body.classList.remove('header-hidden');
       }
-      const activePlayers = appState.players.filter(p => p.active);
-      renderTableSeats(activePlayers);
+      renderTableSeats(getSeatedPlayers());
     }
 
     function autoAdjustHeaderForOrientation() {
@@ -906,7 +894,7 @@
     }
 
     // =========================================================================
-    // STATE APLIKASI & MULTI-ROOM PUBLIK
+    // STATE APLIKASI & MULTI-ROOM PUBLIK (ROSTER FLEKSIBEL, MAKS 6 DI MEJA)
     // =========================================================================
     const urlParams = new URLSearchParams(window.location.search);
     const initialRoom = (urlParams.get('meja') || 'UMUM').toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'UMUM';
@@ -924,6 +912,10 @@
     let deferredPrompt = null;
     let confirmCallback = null;
     let activeRequestsCount = 0;
+
+    function getSeatedPlayers() {
+      return appState.players.filter(p => p.active).slice(0, MAX_TABLE_PLAYERS);
+    }
 
     function setLoading(isLoading, message = 'Menyinkronkan data...') {
       const bar = document.getElementById('loadingBar');
@@ -955,8 +947,7 @@
 
       window.addEventListener('resize', () => {
         autoAdjustHeaderForOrientation();
-        const activePlayers = appState.players.filter(p => p.active);
-        renderTableSeats(activePlayers);
+        renderTableSeats(getSeatedPlayers());
       });
 
       const badge = document.getElementById('modeBadge');
@@ -1031,7 +1022,15 @@
       appState.session = data.session || 1;
       appState.targetScore = data.targetScore || 200;
       if (data.players && data.players.length) {
-        appState.players = data.players;
+        // Pastikan maksimal 6 pemain yang berstatus aktif
+        let activeCounter = 0;
+        appState.players = data.players.map(p => {
+          if (p.active && activeCounter < MAX_TABLE_PLAYERS) {
+            activeCounter++;
+            return { ...p, active: true };
+          }
+          return { ...p, active: false };
+        });
       }
       appState.rounds = data.rounds || [];
       appState.lurahLogs = data.lurahLogs || [];
@@ -1113,12 +1112,12 @@
     // RENDER SEMUA KOMPONEN UI
     // =========================================================================
     function renderAll() {
-      const activePlayers = appState.players.filter(p => p.active);
+      const seatedPlayers = getSeatedPlayers();
       document.getElementById('activeRoomBadge').textContent = appState.roomId;
       document.getElementById('miniRoomBadge').textContent = appState.roomId;
       document.getElementById('miniRoundBadge').textContent = appState.rounds.length;
       document.getElementById('settingRoomCodeInput').value = appState.roomId;
-      document.getElementById('activePlayerCountBadge').textContent = `${activePlayers.length} Pemain`;
+      document.getElementById('activePlayerCountBadge').textContent = `${seatedPlayers.length} Pemain`;
       document.getElementById('sessionNumber').textContent = appState.session;
       document.getElementById('totalRoundsDisplay').textContent = appState.rounds.length;
       document.getElementById('nextRoundNumber').textContent = appState.rounds.length + 1;
@@ -1126,14 +1125,14 @@
       const centerTargetEl = document.getElementById('tableCenterTarget');
       if (centerTargetEl) centerTargetEl.textContent = appState.targetScore;
 
-      renderTableSeats(activePlayers);
-      renderRoundInputs(activePlayers);
+      renderTableSeats(seatedPlayers);
+      renderRoundInputs(seatedPlayers);
       renderHistory();
       renderPlayerSettings();
       updatePermissionUI();
     }
 
-    // Render Karakter & Kursi Pemain Duduk Mengelilingi Meja
+    // Render Karakter & Kursi Pemain Duduk Mengelilingi Meja (Maksimal 6)
     function renderTableSeats(activePlayers) {
       const container = document.getElementById('tableSeatsContainer');
       if (!container) return;
@@ -1227,7 +1226,6 @@
               />
             </div>
 
-            <!-- Hanya Tombol Tetap: +100 (Habis), +150 (Nge-pray), -50 (Bute'), & 0 -->
             <div class="flex items-center justify-between gap-1.5 pt-0.5">
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="setPlayerRoundScore('${player.id}', 100)" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-black active:scale-95 transition">
@@ -1307,7 +1305,7 @@
         return;
       }
 
-      const activePlayers = appState.players.filter(p => p.active);
+      const activePlayers = getSeatedPlayers();
       const scoresMap = {};
       let hasAnyValue = false;
 
@@ -1345,8 +1343,8 @@
       };
       appState.rounds.push(roundRecord);
 
-      const winners = appState.players
-        .filter(p => p.active && p.score >= appState.targetScore)
+      const winners = getSeatedPlayers()
+        .filter(p => p.score >= appState.targetScore)
         .sort((a, b) => b.score - a.score);
 
       if (winners.length > 0) {
@@ -1364,8 +1362,7 @@
         showLurahCelebration(topLurah, roundNumber);
       }
 
-      // Bacakan pengumuman skor, calon Lurah, dan peringatan calon RT via Text-to-Speech
-      announceRoundResultTTS(roundNumber, appState.players.filter(p => p.active), scoresMap);
+      announceRoundResultTTS(roundNumber, getSeatedPlayers(), scoresMap);
 
       clearRoundInputs();
       renderAll();
@@ -1502,23 +1499,23 @@
     }
 
     // =========================================================================
-    // PENGATURAN PEMAIN FLEKSIBEL (2 - 7 ORANG), RESET NAMA & RESET TOTAL DATA
+    // PENGATURAN ROSTER & CADANGAN PEMAIN (MAKS 6 DUDUK, TAMBAH & HAPUS LIST)
     // =========================================================================
     function renderPlayerSettings() {
       const container = document.getElementById('playerSettingsList');
       const activeCount = appState.players.filter(p => p.active).length;
-      document.getElementById('settingsActiveCounter').textContent = `${activeCount} / 7 Aktif`;
+      document.getElementById('settingsActiveCounter').textContent = `${activeCount} / ${MAX_TABLE_PLAYERS} Kursi Terisi (Total ${appState.players.length} Orang)`;
 
       container.innerHTML = appState.players.map((p, idx) => `
-        <div class="flex items-center gap-2 p-2 rounded-xl bg-felt-950/90 border ${p.active ? 'border-emerald-700/60' : 'border-slate-800 opacity-60'}">
+        <div id="slotRow-${p.id}" class="flex items-center gap-2 p-2 rounded-xl bg-felt-950/90 border ${p.active ? 'border-emerald-700/60' : 'border-slate-800/90 opacity-75'}">
           <input
             type="checkbox"
             id="active-${p.id}"
             ${p.active ? 'checked' : ''}
             onchange="togglePlayerSlot('${p.id}', this)"
+            title="${p.active ? 'Sedang duduk di meja' : 'Cadangan (centang untuk ikut main)'}"
             class="w-5 h-5 rounded accent-amber-500 cursor-pointer shrink-0"
           />
-          <!-- Tombol Upload / Crop Foto Wajah (atau Karakter Kartun Default) -->
           <button
             type="button"
             onclick="triggerAvatarPicker('${p.id}')"
@@ -1530,15 +1527,116 @@
               : getDefaultCharacterSvg(idx)}
             <span class="absolute bottom-0 inset-x-0 bg-black/75 text-[9px] font-bold text-white leading-tight py-0.5">📷</span>
           </button>
-          <input
-            type="text"
-            id="name-${p.id}"
-            value="${escapeHtml(p.name)}"
-            placeholder="Nama Pemain ${idx + 1}"
-            class="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-felt-900 border border-emerald-800 text-sm font-bold text-white focus:outline-none focus:border-gold-500"
-          />
+          <div class="flex-1 min-w-0">
+            <input
+              type="text"
+              id="name-${p.id}"
+              value="${escapeHtml(p.name)}"
+              placeholder="Nama Pemain ${idx + 1}"
+              class="w-full px-2.5 py-1 rounded-lg bg-felt-900 border border-emerald-800 text-sm font-bold text-white focus:outline-none focus:border-gold-500"
+            />
+            <span id="badgeStatus-${p.id}" class="inline-block mt-0.5 text-[10px] font-bold ${p.active ? 'text-emerald-400' : 'text-amber-400/80'}">
+              ${p.active ? '● Duduk di Meja' : '○ Cadangan'}
+            </span>
+          </div>
+          ${appState.players.length > 2 ? `
+            <button type="button" onclick="removePlayerFromRoster('${p.id}')" title="Hapus dari daftar pemain" class="p-2 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-500/30 text-rose-300 text-xs font-bold active:scale-95 transition shrink-0">
+              ✕
+            </button>
+          ` : ''}
         </div>
       `).join('');
+    }
+
+    function addNewPlayerToRoster() {
+      const input = document.getElementById('newPlayerNameInput');
+      const name = input.value.trim();
+      if (!name) {
+        showToast('Ketik nama pemain baru terlebih dahulu');
+        input.focus();
+        return;
+      }
+
+      // Sinkronkan terlebih dahulu perubahan nama/checkbox yang belum disimpan di form
+      syncDraftPlayerInputsToState();
+
+      const activeCount = appState.players.filter(p => p.active).length;
+      const canAutoSit = activeCount < MAX_TABLE_PLAYERS;
+      const newId = 'P' + Date.now().toString().slice(-5);
+
+      appState.players.push({
+        id: newId,
+        name: name,
+        active: canAutoSit,
+        score: 0,
+        avatar: ''
+      });
+
+      input.value = '';
+      renderPlayerSettings();
+      showToast(canAutoSit
+        ? `${name} ditambahkan & langsung duduk di meja!`
+        : `${name} ditambahkan ke daftar cadangan (meja penuh 6 orang).`);
+    }
+
+    function removePlayerFromRoster(playerId) {
+      syncDraftPlayerInputsToState();
+      const target = appState.players.find(p => p.id === playerId);
+      if (!target) return;
+
+      const remainingActive = appState.players.filter(p => p.id !== playerId && p.active).length;
+      if (target.active && remainingActive < 2) {
+        showToast('Minimal harus tersisa 2 pemain aktif di meja!');
+        return;
+      }
+
+      appState.players = appState.players.filter(p => p.id !== playerId);
+      renderPlayerSettings();
+      showToast(`${target.name} dihapus dari daftar pemain`);
+    }
+
+    function syncDraftPlayerInputsToState() {
+      appState.players = appState.players.map((p, idx) => {
+        const cb = document.getElementById(`active-${p.id}`);
+        const inp = document.getElementById(`name-${p.id}`);
+        return {
+          ...p,
+          active: cb ? cb.checked : p.active,
+          name: inp && inp.value.trim() ? inp.value.trim() : p.name
+        };
+      });
+    }
+
+    function togglePlayerSlot(playerId, checkboxEl) {
+      const checkedBoxes = document.querySelectorAll('#playerSettingsList input[type="checkbox"]:checked');
+      if (checkedBoxes.length < 2) {
+        checkboxEl.checked = true;
+        showToast('Minimal harus ada 2 pemain di meja!');
+        return;
+      }
+      if (checkedBoxes.length > MAX_TABLE_PLAYERS) {
+        checkboxEl.checked = false;
+        showToast(`Maksimal ${MAX_TABLE_PLAYERS} pemain di meja! Uncheck pemain lain dulu.`);
+        return;
+      }
+
+      const row = document.getElementById(`slotRow-${playerId}`);
+      const badge = document.getElementById(`badgeStatus-${playerId}`);
+      if (row && badge) {
+        if (checkboxEl.checked) {
+          row.classList.remove('border-slate-800/90', 'opacity-75');
+          row.classList.add('border-emerald-700/60');
+          badge.className = 'inline-block mt-0.5 text-[10px] font-bold text-emerald-400';
+          badge.textContent = '● Duduk di Meja';
+        } else {
+          row.classList.remove('border-emerald-700/60');
+          row.classList.add('border-slate-800/90', 'opacity-75');
+          badge.className = 'inline-block mt-0.5 text-[10px] font-bold text-amber-400/80';
+          badge.textContent = '○ Cadangan';
+        }
+      }
+
+      document.getElementById('settingsActiveCounter').textContent = `${checkedBoxes.length} / ${MAX_TABLE_PLAYERS} Kursi Terisi (Total ${appState.players.length} Orang)`;
     }
 
     // =========================================================================
@@ -1554,6 +1652,7 @@
     let dragStartY = 0;
 
     function triggerAvatarPicker(playerId) {
+      syncDraftPlayerInputsToState();
       cropTargetPlayerId = playerId;
       const fileInput = document.getElementById('avatarFileInput');
       fileInput.value = '';
@@ -1695,16 +1794,6 @@
       cropTargetPlayerId = null;
     }
 
-    function togglePlayerSlot(playerId, checkboxEl) {
-      const checkedBoxes = document.querySelectorAll('#playerSettingsList input[type="checkbox"]:checked');
-      if (checkedBoxes.length < 2) {
-        checkboxEl.checked = true;
-        showToast('Minimal harus ada 2 pemain aktif!');
-        return;
-      }
-      document.getElementById('settingsActiveCounter').textContent = `${checkedBoxes.length} / 7 Aktif`;
-    }
-
     async function savePlayerSettings() {
       if (!canEdit()) {
         showToast('Login sebagai Admin untuk mengubah pengaturan');
@@ -1714,7 +1803,7 @@
       const newTarget = Number(document.getElementById('settingTargetScore').value) || 200;
       const updatedPlayers = appState.players.map((p, idx) => {
         const isChecked = document.getElementById(`active-${p.id}`).checked;
-        const customName = document.getElementById(`name-${p.id}`).value.trim() || DEFAULT_PLAYERS[idx].name;
+        const customName = document.getElementById(`name-${p.id}`).value.trim() || (DEFAULT_PLAYERS[idx] ? DEFAULT_PLAYERS[idx].name : `Pemain ${idx + 1}`);
         return {
           ...p,
           active: isChecked,
@@ -1723,8 +1812,8 @@
       });
 
       const activeCount = updatedPlayers.filter(p => p.active).length;
-      if (activeCount < 2 || activeCount > 7) {
-        showToast('Jumlah pemain harus antara 2 sampai 7 orang');
+      if (activeCount < 2 || activeCount > MAX_TABLE_PLAYERS) {
+        showToast(`Jumlah pemain di meja harus 2 sampai ${MAX_TABLE_PLAYERS} orang`);
         return;
       }
 
@@ -1732,7 +1821,7 @@
       appState.players = updatedPlayers;
       renderAll();
       switchTab('board');
-      showToast(`Pengaturan disimpan (${activeCount} pemain aktif)`);
+      showToast(`Pengaturan disimpan (${activeCount} pemain duduk di meja)`);
 
       if (!IS_PREVIEW) {
         const updated = await callGasApi('saveSettings', {
@@ -1745,21 +1834,17 @@
 
     function confirmResetDefaultPlayers() {
       openConfirmModal(
-        'Reset ke Nama Awal?',
-        'Semua nama pemain akan dikembalikan ke daftar awal (Pa Haji, Mas Sipur, Bang Majid, Mas Pri, Pa RT, Om Ari, Om Kumis) dengan 7 pemain aktif.',
+        'Reset ke Daftar Awal?',
+        'Daftar pemain akan dikembalikan ke 7 anggota awal (6 duduk di meja + Om Kumis sebagai cadangan).',
         async () => {
-          appState.players = appState.players.map((p, idx) => ({
-            ...p,
-            name: DEFAULT_PLAYERS[idx].name,
-            active: true
-          }));
+          appState.players = JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
           renderAll();
-          showToast('Nama pemain dikembalikan ke awal');
+          showToast('Daftar pemain dikembalikan ke awal');
           if (!IS_PREVIEW) {
             const updated = await callGasApi('saveSettings', {
               targetScore: appState.targetScore,
               players: appState.players
-            }, 'Mereset nama pemain...');
+            }, 'Mereset daftar pemain...');
             if (updated) applyServerState(updated);
           }
         }
@@ -1852,7 +1937,7 @@
       document.getElementById('winnerScoreDisplay').textContent = winner.score;
       document.getElementById('winnerRoundDisplay').textContent = roundNumber;
 
-      const sorted = appState.players.filter(p => p.active).sort((a, b) => b.score - a.score);
+      const sorted = getSeatedPlayers().sort((a, b) => b.score - a.score);
       document.getElementById('winnerStandingsSummary').innerHTML = sorted.map((p, i) => `
         <div class="flex items-center justify-between text-xs ${i === 0 ? 'text-gold-400 font-black' : 'text-emerald-200'}">
           <span>#${i + 1} ${escapeHtml(p.name)}</span>
