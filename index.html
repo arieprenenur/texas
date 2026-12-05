@@ -859,14 +859,13 @@
 
       if (leader.score >= appState.targetScore) {
         speechQueue.push(`Selamat! ${leader.name} tembus ${leader.score} poin dan sah menjadi Lurah!`);
-      } else {
+      } else if (leader.score > 100) {
         const sisa = appState.targetScore - leader.score;
-        speechQueue.push(`Semangat ${leader.name}, tinggal ${sisa} poin lagi jadi Lurah!`);
+        speechQueue.push(`Semangat ${leader.name}, sebentar lagi jadi Lurah, tinggal ${sisa} poin lagi!`);
       }
 
-      if (lowest && lowest.id !== leader.id) {
-        const lowScorePhrase = lowest.score < 0 ? `minus ${Math.abs(lowest.score)}` : `${lowest.score}`;
-        speechQueue.push(`Hati-hati ${lowest.name}, posisi terbawah ${lowScorePhrase} siap-siap jadi RT, awas capek diempit!`);
+      if (lowest && lowest.id !== leader.id && lowest.score < -150) {
+        speechQueue.push(`Hati-hati ${lowest.name}, posisi terbawah minus ${Math.abs(lowest.score)} siap-siap jadi RT, tugas ngocok dan awa diempiit! , nyerii pisan rasana`);
       }
 
       speakIndonesian(speechQueue);
