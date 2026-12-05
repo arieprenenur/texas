@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#071f14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TEXAS" />
+  <title>TEXAS — Penghitung Skor Kartu</title>
+
+  <!-- PWA Manifest & Icon untuk Vercel -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+
+  <!-- Tailwind CSS & Google Fonts -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            felt: {
+              950: '#04130c',
+              900: '#071f14',
+              800: '#0c2f1f',
+              700: '#13442e',
+            },
+            gold: {
+              400: '#facc15',
+              500: '#d4af37',
+              600: '#b59226',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      background: radial-gradient(circle at top, #0f3b27 0%, #04130c 100%);
+      min-height: 100vh;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+    .glass-card {
+      background: rgba(12, 47, 31, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(212, 175, 55, 0.22);
+    }
+    .glass-panel {
+      background: rgba(4, 19, 12, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid rgba(212, 175, 55, 0.25);
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      cursor: pointer;
+    }
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.45); }
+      50% { box-shadow: 0 0 0 10px rgba(212, 175, 55, 0); }
+    }
+    .lurah-glow {
+      animation: pulseGold 2s infinite;
+      border-color: #d4af37 !important;
+    }
+    /* Meja Kartu Full-Screen & Proporsional untuk Portrait maupun Landscape */
+    .poker-table {
+      background: radial-gradient(ellipse at center, #15803d 0%, #065f46 58%, #022c22 100%);
+      box-shadow:
+        inset 0 0 38px rgba(0, 0, 0, 0.75),
+        0 14px 32px rgba(0, 0, 0, 0.65),
+        0 0 0 7px #3f230e,
+        0 0 0 10px #d4af37;
+      width: 100%;
+      max-width: 440px;
+      height: 360px;
+      border-radius: 120px;
+    }
+    .poker-table-inner {
+      border-radius: 102px;
+    }
+    @media (orientation: landscape) {
+      .poker-table {
+        max-width: 720px;
+        height: calc(100vh - 96px);
+        min-height: 230px;
+        max-height: 360px;
+        border-radius: 165px;
+      }
+      .poker-table-inner {
+        border-radius: 145px;
+      }
+    }
+    body.header-hidden .poker-table {
+      height: calc(100vh - 82px);
+    }
+    @keyframes floatBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+    .seat-leader {
+      animation: floatBob 2.4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="pb-16 select-none flex flex-col justify-between">
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI APLIKASI (VERCEL FRONTEND -> GOOGLE APPS SCRIPT BACKEND)
+    // =========================================================================
+    const IS_PREVIEW = false; // Terhubung ke Google Apps Script Live
+    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycby_H90MdLmrmvevAlIEQFOnmt1hvnVtngFXze4Y9dD9u4Ikj1qWAnI_yOOubIFre_FT8w/exec";
+
+    // Daftar Nama Pemain Default (Maksimal 7 Orang)
+    const DEFAULT_PLAYERS = [
+      { id: "P1", name: "Pa Haji", active: true, score: 0, avatar: "" },
+      { id: "P2", name: "Mas Sipur", active: true, score: 0, avatar: "" },
+      { id: "P3", name: "Bang Majid", active: true, score: 0, avatar: "" },
+      { id: "P4", name: "Mas Pri", active: true, score: 0, avatar: "" },
+      { id: "P5", name: "Pa RT", active: true, score: 0, avatar: "" },
+      { id: "P6", name: "Om Ari", active: true, score: 0, avatar: "" },
+      { id: "P7", name: "Pa Wahyu", active: true, score: 0, avatar: "" }
+    ];
+  </script>
+
+  <!-- INDIKATOR LOADING / SINKRONISASI AKTIF -->
+  <div id="loadingBar" class="hidden fixed top-0 inset-x-0 z-50 bg-amber-500 text-slate-950 px-4 py-1 text-xs font-extrabold flex items-center justify-center gap-2 shadow-lg">
+    <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+    </svg>
+    <span id="loadingText">Menyinkronkan data dengan server...</span>
+  </div>
+
+  <!-- FLOATING MINI TOOLBAR (MUNCUL SAAT HEADER DI-HIDDEN / FULLSCREEN) -->
+  <div id="floatingMiniHeader" class="hidden fixed top-2 right-2.5 z-40 flex items-center gap-1.5 bg-felt-950/90 backdrop-blur-md border border-gold-500/40 px-2.5 py-1 rounded-full shadow-xl">
+    <button onclick="openRoomModal()" class="text-[10px] font-black text-gold-400 tracking-wider">
+      <span id="miniRoomBadge">UMUM</span> • R<span id="miniRoundBadge">0</span>
+    </button>
+    <span class="text-emerald-700">|</span>
+    <button onclick="syncFromCloud()" title="Sinkronkan" class="text-emerald-300 hover:text-white p-0.5">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+      </svg>
+    </button>
+    <button onclick="toggleHeaderVisibility(false)" title="Tampilkan Header" class="text-[10px] font-bold bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full">
+      ▼ Header
+    </button>
+  </div>
+
+  <div>
+    <!-- BANNER INSTALL PWA -->
+    <div id="pwaInstallBanner" class="hidden bg-gradient-to-r from-amber-600 via-yellow-500 to-amber-600 text-slate-950 px-4 py-2 flex items-center justify-between gap-3 sticky top-0 z-40 shadow-lg">
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 rounded-lg bg-slate-950 text-amber-400 flex items-center justify-center font-black text-sm">♠</div>
+        <div class="leading-tight">
+          <p class="font-extrabold text-xs uppercase tracking-wider">Pasang Aplikasi TEXAS</p>
+          <p class="text-[11px] font-medium opacity-90">Akses cepat langsung dari layar utama HP</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnInstallPwa" class="bg-slate-950 text-amber-400 text-xs font-bold px-3 py-1 rounded-lg active:scale-95 transition">Install</button>
+        <button id="btnClosePwa" class="text-slate-950/80 hover:text-slate-950 text-lg font-bold px-1">&times;</button>
+      </div>
+    </div>
+
+    <!-- HEADER UTAMA (BISA DI-HIDDEN UNTUK FULL-SCREEN) -->
+    <header id="mainHeader" class="sticky top-0 z-30 glass-card border-x-0 border-t-0 px-3 sm:px-4 py-2 transition-all">
+      <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-800 to-felt-950 border border-gold-500/50 flex items-center justify-center shadow-inner relative shrink-0">
+            <span class="text-gold-400 text-sm font-black">♠</span>
+            <span class="text-rose-500 text-[10px] font-black absolute bottom-0.5 right-1">♥</span>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <h1 class="text-sm sm:text-base font-black tracking-wider text-white">TEXAS</h1>
+              <button onclick="openRoomModal()" title="Ganti / Buat Kode Meja Publik" class="px-2 py-0.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 text-gold-400 border border-gold-500/40 text-[10px] font-black tracking-wider flex items-center gap-1 active:scale-95 transition">
+                <span>MEJA: <span id="activeRoomBadge">UMUM</span></span>
+                <span>✎</span>
+              </button>
+              <span id="modeBadge" class="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">LIVE</span>
+            </div>
+            <p class="text-[10px] text-emerald-300/80 truncate">
+              Sesi #<span id="sessionNumber" class="font-bold text-white">1</span> • Ronde <span id="totalRoundsDisplay" class="font-bold text-gold-400">0</span> • <span id="activePlayerCountBadge" class="font-semibold text-white">7 Pemain</span> • <span id="liveWibClock" class="text-emerald-200 font-semibold">--:-- WIB</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="confirmResetScores()" title="Mulai Sesi Baru (Skor 0)" class="px-2 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-500/30 text-rose-300 text-[10px] sm:text-[11px] font-bold active:scale-95 transition">
+            Sesi Baru
+          </button>
+          <button onclick="syncFromCloud()" id="btnSync" title="Sinkronkan Data" class="p-1.5 rounded-xl bg-emerald-900/70 hover:bg-emerald-800 border border-emerald-700/50 text-emerald-200 active:scale-95 transition">
+            <svg id="syncIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+          <button onclick="openAuthModal()" id="btnAuthStatus" class="px-2 py-1.5 rounded-xl bg-emerald-900/70 hover:bg-emerald-800 border border-gold-500/30 text-[10px] sm:text-[11px] font-bold text-gold-400 active:scale-95 transition">
+            Bebas
+          </button>
+          <button onclick="toggleHeaderVisibility(true)" title="Sembunyikan Header (Full Screen)" class="px-2 py-1.5 rounded-xl bg-felt-950 hover:bg-emerald-900 border border-emerald-700/60 text-emerald-200 text-[10px] sm:text-[11px] font-bold active:scale-95 transition">
+            ▲ Full
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <main class="max-w-5xl mx-auto px-3 sm:px-4 pt-1.5 sm:pt-2">
+
+      <!-- TAB 1: MEJA PERMAINAN FULL-SCREEN -->
+      <section id="view-board" class="flex flex-col items-center justify-center py-1">
+        <div class="w-full flex items-center justify-center px-3 py-1.5">
+          <div id="gameTableArena" class="poker-table relative flex items-center justify-center">
+            <!-- Garis Dekorasi Dalam Meja -->
+            <div class="poker-table-inner absolute inset-3.5 sm:inset-5 border border-amber-400/25 pointer-events-none"></div>
+
+            <!-- Pusat Meja (Tumpukan Kartu & Target Lurah) -->
+            <div onclick="switchTab('input')" class="cursor-pointer group z-10 flex flex-col items-center justify-center text-center px-4 py-2 rounded-3xl bg-felt-950/85 border border-gold-500/45 shadow-xl backdrop-blur-sm active:scale-95 transition">
+              <div class="flex items-center gap-1 text-sm mb-0.5">
+                <span class="text-white drop-shadow">♠</span>
+                <span class="text-rose-500 drop-shadow">♥</span>
+                <span class="text-amber-400 drop-shadow">♦</span>
+                <span class="text-emerald-300 drop-shadow">♣</span>
+              </div>
+              <span class="text-[9px] font-black uppercase tracking-widest text-gold-400">TARGET LURAH</span>
+              <span id="tableCenterTarget" class="text-base sm:text-xl font-black text-white leading-tight">200</span>
+              <span class="mt-1 px-3 py-1 rounded-full bg-amber-500 text-slate-950 text-[10px] sm:text-[11px] font-black group-hover:bg-amber-400 transition shadow">
+                + INPUT SCORE
+              </span>
+            </div>
+
+            <!-- Kursi-Kursi Pemain Melingkar Dirender Dinamis di Sini -->
+            <div id="tableSeatsContainer" class="absolute inset-0"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: INPUT SCORE -->
+      <section id="view-input" class="hidden space-y-3 pb-16 pt-1">
+        <div class="glass-card rounded-2xl p-3.5 sm:p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-extrabold text-white">Input Score — Ronde #<span id="nextRoundNumber">1</span></h2>
+              <p class="text-[11px] text-emerald-300/85">Tap tombol cepat atau ketik sisa kartu (otomatis <b>minus</b>)</p>
+            </div>
+            <button type="button" onclick="clearRoundInputs()" class="px-2.5 py-1.5 rounded-lg bg-felt-950 border border-emerald-800 text-xs font-bold text-amber-400 active:scale-95 transition">
+              Reset Form
+            </button>
+          </div>
+
+          <form id="roundForm" onsubmit="submitRoundScore(event)" class="space-y-3">
+            <div id="roundInputsContainer" class="grid grid-cols-1 landscape:grid-cols-2 gap-2.5"></div>
+
+            <div class="pt-1">
+              <input type="text" id="roundNote" placeholder="Catatan ronde (opsional, misal: Pa Haji nge-pray)..." class="w-full px-3.5 py-2.5 rounded-xl bg-felt-950/90 border border-emerald-700/50 text-xs sm:text-sm text-white placeholder-emerald-600 focus:outline-none focus:border-gold-500" />
+            </div>
+
+            <!-- Sticky Bar Submit Score di Bawah Layar HP -->
+            <div class="sticky bottom-14 z-20 pt-2 pb-1">
+              <div class="p-2 rounded-2xl bg-felt-950/95 border border-gold-500/40 shadow-2xl grid grid-cols-3 gap-2">
+                <button type="button" onclick="switchTab('board')" class="py-3 rounded-xl bg-emerald-950 border border-emerald-700/60 text-emerald-200 text-xs sm:text-sm font-bold active:scale-95 transition">
+                  Batal
+                </button>
+                <button type="submit" id="btnSubmitRound" class="col-span-2 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 text-xs sm:text-sm font-black uppercase tracking-wide shadow-lg shadow-amber-500/25 active:scale-95 transition flex items-center justify-center gap-1.5">
+                  <span>✓ SIMPAN SCORE</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 3: RIWAYAT RONDE & LOG LURAH -->
+      <section id="view-history" class="hidden space-y-4 pt-1">
+        <!-- Filter Tanggal -->
+        <div class="glass-card rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-emerald-300">Filter Tanggal:</span>
+            <input type="date" id="historyDateFilter" onchange="renderHistory()" class="px-2.5 py-1.5 rounded-xl bg-felt-950 border border-emerald-700/60 text-xs font-bold text-white focus:outline-none focus:border-gold-500" />
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="setFilterTodayWib()" class="px-2.5 py-1.5 rounded-lg bg-emerald-900/80 hover:bg-emerald-800 text-emerald-200 text-[11px] font-bold active:scale-95 transition">Hari Ini</button>
+            <button onclick="clearDateFilter()" class="px-2.5 py-1.5 rounded-lg bg-felt-950 hover:bg-emerald-950 border border-emerald-800 text-amber-400 text-[11px] font-bold active:scale-95 transition">Semua</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 landscape:grid-cols-2 gap-4 items-start">
+          <!-- Hall of Fame Lurah -->
+          <div class="glass-card rounded-2xl p-4">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">👑</span>
+                <h2 class="text-base font-extrabold text-gold-400">Daftar Lurah Terpilih</h2>
+              </div>
+              <button onclick="confirmClearAllLurah()" id="btnClearAllLurah" class="px-2.5 py-1.5 rounded-lg bg-rose-950/90 hover:bg-rose-900 border border-rose-500/30 text-rose-300 text-[11px] font-bold active:scale-95 transition">
+                Hapus Semua
+              </button>
+            </div>
+            <div id="lurahHistoryList" class="space-y-2 text-sm"></div>
+          </div>
+
+          <!-- Riwayat Per Ronde -->
+          <div class="glass-card rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-base font-extrabold text-white">Riwayat Score Ronde</h2>
+              <button onclick="undoLastRound()" id="btnUndoRound" class="px-3 py-1.5 rounded-lg bg-rose-950/80 border border-rose-500/30 text-rose-300 text-xs font-bold active:scale-95 transition">
+                Hapus Terakhir
+              </button>
+            </div>
+            <div id="roundHistoryList" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: PENGATURAN PEMAIN, KODE MEJA & RESET TOTAL -->
+      <section id="view-settings" class="hidden space-y-4 pt-1">
+        <div class="grid grid-cols-1 landscape:grid-cols-2 gap-4 items-start">
+          <div class="space-y-4">
+            <!-- Kode Meja Publik (Multi-Tim) -->
+            <div class="glass-card rounded-2xl p-4 space-y-3">
+              <div>
+                <h2 class="text-base font-extrabold text-gold-400">Kode Meja / Tongkrongan (Publik)</h2>
+                <p class="text-xs text-emerald-300/80">Gunakan kode meja berbeda untuk tiap tim agar skor tidak tercampur.</p>
+              </div>
+              <div class="flex gap-2">
+                <input type="text" id="settingRoomCodeInput" placeholder="Contoh: MEJA1 / KARAWANG" class="flex-1 px-3.5 py-2.5 rounded-xl bg-felt-950 border border-gold-500/40 text-sm font-black uppercase text-white focus:outline-none" />
+                <button type="button" onclick="applyRoomCodeFromSettings()" class="px-4 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-black uppercase active:scale-95 transition">
+                  Pindah Meja
+                </button>
+              </div>
+            </div>
+
+            <!-- Target Poin Lurah -->
+            <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
+              <div>
+                <p class="text-sm font-bold text-white">Target Poin Lurah</p>
+                <p class="text-xs text-emerald-400">Pemain pertama mencapai nilai ini sah jadi Lurah</p>
+              </div>
+              <input type="number" id="settingTargetScore" value="200" min="50" max="1000" step="10" class="w-24 text-center font-black text-base text-gold-400 bg-felt-900 border border-gold-500/40 rounded-xl py-2 focus:outline-none" />
+            </div>
+
+            <!-- Zona Reset Total Data Meja -->
+            <div class="glass-card border-rose-500/40 rounded-2xl p-4 space-y-3">
+              <div>
+                <h2 class="text-base font-extrabold text-rose-400">Reset & Hapus Semua Data Meja</h2>
+                <p class="text-xs text-emerald-300/80">Menghapus seluruh riwayat ronde, daftar Lurah di meja ini, mengembalikan sesi ke #1, dan skor ke 0.</p>
+              </div>
+              <button type="button" onclick="confirmHardResetAll()" class="w-full py-3 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-black text-xs uppercase tracking-wider shadow-lg active:scale-95 transition">
+                Hapus Semua History & Reset Total
+              </button>
+            </div>
+          </div>
+
+          <!-- Pengaturan Pemain -->
+          <div class="glass-card rounded-2xl p-4 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-extrabold text-white">Daftar Pemain (2 – 7 Orang)</h2>
+                <p class="text-xs text-emerald-300/80">Centang pemain yang ikut duduk di meja.</p>
+              </div>
+              <button type="button" onclick="confirmResetDefaultPlayers()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-bold active:scale-95 transition">
+                Reset Nama Awal
+              </button>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-bold uppercase tracking-wider text-emerald-300">Slot Pemain</label>
+                <span id="settingsActiveCounter" class="text-xs font-bold text-gold-400">7 / 7 Aktif</span>
+              </div>
+              <div id="playerSettingsList" class="space-y-2"></div>
+            </div>
+
+            <button onclick="savePlayerSettings()" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-black text-sm uppercase tracking-wide shadow-lg active:scale-95 transition">
+              Simpan Pengaturan Pemain
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- FOOTER (OTOMATIS TERSEMBUNYI DI HALAMAN MEJA LANDSCAPE AGAR FULL SCREEN) -->
+  <footer id="mainFooter" class="max-w-5xl mx-auto w-full px-4 pt-2 pb-1 text-center landscape:hidden">
+    <p class="text-[11px] font-medium text-emerald-300/60 tracking-wide">
+      ©2026 Develop by <span class="text-gold-400/90 font-semibold">Kang AI</span> [0812-2119-0018]
+    </p>
+  </footer>
+
+  <!-- NAVIGASI BAWAH (MOBILE-FIRST) -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 glass-panel px-2 py-1">
+    <div class="max-w-5xl mx-auto grid grid-cols-4 gap-1">
+      <button onclick="switchTab('board')" id="nav-board" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-gold-400 bg-emerald-900/50">
+        <svg class="w-4 h-4 sm:w-5 sm:h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span class="text-[10px] font-bold">Meja</span>
+      </button>
+      <button onclick="switchTab('input')" id="nav-input" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-emerald-300/70 hover:text-white">
+        <svg class="w-4 h-4 sm:w-5 sm:h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+        <span class="text-[10px] font-bold">Input Score</span>
+      </button>
+      <button onclick="switchTab('history')" id="nav-history" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-emerald-300/70 hover:text-white">
+        <svg class="w-4 h-4 sm:w-5 sm:h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="text-[10px] font-bold">Riwayat</span>
+      </button>
+      <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-emerald-300/70 hover:text-white">
+        <svg class="w-4 h-4 sm:w-5 sm:h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span class="text-[10px] font-bold">Pemain</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL PILIH / BUAT KODE MEJA PUBLIK -->
+  <div id="roomModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl max-w-sm w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-gold-400">Pilih / Buat Kode Meja</h3>
+        <button onclick="closeRoomModal()" class="text-emerald-300 text-xl font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-emerald-200 leading-relaxed">
+        Masukkan nama/kode meja tongkrongan Anda (misal: <b class="text-white">RT05</b>, <b class="text-white">POSRONDA</b>, atau klik Acak). Bagikan kode yang sama ke teman satu meja.
+      </p>
+      <div class="flex gap-2">
+        <input type="text" id="modalRoomInput" placeholder="KODE MEJA" class="flex-1 px-3.5 py-2.5 rounded-xl bg-felt-950 border border-gold-500/50 text-sm font-black uppercase text-white focus:outline-none" />
+        <button type="button" onclick="generateRandomRoomCode()" class="px-3 py-2.5 rounded-xl bg-emerald-900 border border-emerald-700 text-emerald-200 text-xs font-bold">
+          Acak
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button onclick="closeRoomModal()" class="py-2.5 rounded-xl bg-felt-950 border border-emerald-800 text-emerald-300 text-xs font-bold">Batal</button>
+        <button onclick="confirmSwitchRoom()" class="py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 text-xs font-black uppercase">Masuk Meja</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SELEBRASI LURAH -->
+  <div id="lurahModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card border-2 border-gold-500 rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl">
+      <div class="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center text-4xl shadow-lg shadow-amber-500/30">
+        👑
+      </div>
+      <div>
+        <span class="px-3 py-1 rounded-full bg-amber-500/20 text-gold-400 text-xs font-black uppercase tracking-widest">Sah Jadi Lurah!</span>
+        <h2 id="winnerNameDisplay" class="text-2xl font-black text-white mt-2">Pa Haji</h2>
+        <p class="text-sm text-emerald-200 mt-1">Tembus <span id="winnerScoreDisplay" class="font-black text-gold-400">200</span> poin pada Ronde ke-<span id="winnerRoundDisplay">4</span>!</p>
+      </div>
+      <div class="p-3 rounded-2xl bg-felt-950/90 border border-emerald-800/70 text-left space-y-1.5 max-h-40 overflow-y-auto" id="winnerStandingsSummary"></div>
+      <div class="grid grid-cols-2 gap-2.5 pt-2">
+        <button onclick="closeLurahModal()" class="py-2.5 rounded-xl bg-emerald-900 text-emerald-100 text-xs font-bold">Lihat Meja</button>
+        <button onclick="startNewSessionAfterWin()" class="py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 text-xs font-black uppercase">Sesi Baru (0)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI CUSTOM -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl max-w-sm w-full p-5 space-y-4">
+      <h3 id="confirmTitle" class="text-base font-extrabold text-white">Konfirmasi</h3>
+      <p id="confirmMessage" class="text-xs text-emerald-200 leading-relaxed"></p>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button onclick="closeConfirmModal()" class="py-2.5 rounded-xl bg-emerald-950 border border-emerald-700/60 text-emerald-200 text-xs font-bold">Batal</button>
+        <button id="confirmActionBtn" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-black">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CROP WAJAH / AVATAR PEMAIN -->
+  <div id="cropModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card border border-gold-500/50 rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-gold-400">Crop Foto Wajah</h3>
+          <p id="cropPlayerTitle" class="text-xs text-emerald-300">Geser & atur zoom agar pas di muka</p>
+        </div>
+        <button onclick="closeCropModal()" class="text-emerald-300 text-xl font-bold">&times;</button>
+      </div>
+
+      <!-- Area Kanvas Crop Lingkaran Interaktif -->
+      <div class="relative mx-auto w-56 h-56 rounded-full overflow-hidden border-4 border-gold-500 shadow-inner bg-slate-950 touch-none cursor-grab active:cursor-grabbing">
+        <canvas id="cropCanvas" width="224" height="224" class="w-full h-full block"></canvas>
+        <!-- Garis bantu tengah wajah -->
+        <div class="pointer-events-none absolute inset-0 rounded-full ring-2 ring-inset ring-white/30"></div>
+      </div>
+
+      <!-- Kontrol Zoom -->
+      <div class="space-y-1.5 px-1">
+        <div class="flex items-center justify-between text-[11px] font-bold text-emerald-300">
+          <span>Perkecil</span>
+          <span>Zoom Wajah</span>
+          <span>Perbesar</span>
+        </div>
+        <input type="range" id="cropZoomRange" min="0.5" max="3.5" step="0.05" value="1" oninput="updateCropZoom(this.value)" class="w-full accent-amber-500 cursor-pointer" />
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 pt-1">
+        <button type="button" onclick="removePlayerAvatarFromCrop()" class="py-2.5 rounded-xl bg-rose-950/90 border border-rose-500/40 text-rose-300 text-xs font-bold">
+          Hapus Foto
+        </button>
+        <button type="button" onclick="closeCropModal()" class="py-2.5 rounded-xl bg-felt-950 border border-emerald-800 text-emerald-300 text-xs font-bold">
+          Batal
+        </button>
+        <button type="button" onclick="applyCroppedAvatar()" class="py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 text-xs font-black uppercase shadow">
+          Pasang Foto
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input File Tersembunyi untuk Pilih / Ambil Foto -->
+  <input type="file" id="avatarFileInput" accept="image/*" class="hidden" onchange="handleAvatarFileSelected(event)" />
+
+  <!-- MODAL LOGIN OPSIONAL -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl max-w-sm w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">Akses Pencatat Skor</h3>
+        <button onclick="closeAuthModal()" class="text-emerald-300 text-xl font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-emerald-300/80">Mode Bebas memungkinkan semua orang di meja ikut mencatat. Login jika ingin mengunci akses edit hanya untuk Admin.</p>
+      <form onsubmit="handleLogin(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-emerald-300 mb-1">Username</label>
+          <input type="text" id="loginUser" placeholder="admin / peserta" class="w-full px-3 py-2 rounded-xl bg-felt-950 border border-emerald-700/60 text-sm text-white focus:outline-none focus:border-gold-500" required />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-emerald-300 mb-1">Password</label>
+          <input type="password" id="loginPass" placeholder="••••••••" class="w-full px-3 py-2 rounded-xl bg-felt-950 border border-emerald-700/60 text-sm text-white focus:outline-none focus:border-gold-500" required />
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="setFreeMode()" class="flex-1 py-2.5 rounded-xl bg-emerald-900 text-emerald-200 text-xs font-bold">Mode Bebas</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-gold-500 text-slate-950 text-xs font-black">Masuk</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFIKASI -->
+  <div id="toast" class="fixed top-12 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-xl bg-slate-950/95 border border-gold-500/50 text-white text-xs font-bold shadow-xl whitespace-nowrap"></div>
+
+  <script>
+    // =========================================================================
+    // UTILITAS WAKTU WIB MUTLAK (UTC+7 / ASIA JAKARTA)
+    // =========================================================================
+    function getWibNow() {
+      const now = new Date();
+      // Geser ke UTC+7 secara matematis agar kebal terhadap setting timezone device/browser
+      const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+      const wibDate = new Date(utcMs + 7 * 3600000);
+
+      const yyyy = wibDate.getUTCFullYear();
+      const mm = String(wibDate.getUTCMonth() + 1).padStart(2, '0');
+      const dd = String(wibDate.getUTCDate()).padStart(2, '0');
+      const hh = String(wibDate.getUTCHours()).padStart(2, '0');
+      const min = String(wibDate.getUTCMinutes()).padStart(2, '0');
+
+      return {
+        dateIso: `${yyyy}-${mm}-${dd}`,
+        dateIndo: `${dd}/${mm}/${yyyy}`,
+        timeWib: `${hh}:${min}`
+      };
+    }
+
+    function startLiveWibClock() {
+      const updateClock = () => {
+        const { timeWib } = getWibNow();
+        const el = document.getElementById('liveWibClock');
+        if (el) el.textContent = `${timeWib} WIB`;
+      };
+      updateClock();
+      setInterval(updateClock, 15000);
+    }
+
+    // =========================================================================
+    // KONTROL FULLSCREEN / SEMBUNYIKAN HEADER
+    // =========================================================================
+    let isHeaderHidden = false;
+    let userManuallyToggledHeader = false;
+
+    function toggleHeaderVisibility(hide) {
+      userManuallyToggledHeader = true;
+      applyHeaderVisibility(hide);
+    }
+
+    function applyHeaderVisibility(hide) {
+      isHeaderHidden = hide;
+      const header = document.getElementById('mainHeader');
+      const mini = document.getElementById('floatingMiniHeader');
+      if (hide) {
+        header.classList.add('hidden');
+        mini.classList.remove('hidden');
+        document.body.classList.add('header-hidden');
+      } else {
+        header.classList.remove('hidden');
+        mini.classList.add('hidden');
+        document.body.classList.remove('header-hidden');
+      }
+      const activePlayers = appState.players.filter(p => p.active);
+      renderTableSeats(activePlayers);
+    }
+
+    function autoAdjustHeaderForOrientation() {
+      if (userManuallyToggledHeader) return;
+      const isLandscape = window.innerWidth > window.innerHeight;
+      applyHeaderVisibility(isLandscape);
+    }
+
+    // =========================================================================
+    // STATE APLIKASI & MULTI-ROOM PUBLIK
+    // =========================================================================
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialRoom = (urlParams.get('meja') || 'UMUM').toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'UMUM';
+
+    let appState = {
+      roomId: initialRoom,
+      session: 1,
+      targetScore: 200,
+      players: JSON.parse(JSON.stringify(DEFAULT_PLAYERS)),
+      rounds: [],
+      lurahLogs: [],
+      role: 'free'
+    };
+
+    let deferredPrompt = null;
+    let confirmCallback = null;
+    let activeRequestsCount = 0;
+
+    function setLoading(isLoading, message = 'Menyinkronkan data...') {
+      const bar = document.getElementById('loadingBar');
+      const text = document.getElementById('loadingText');
+      if (isLoading) {
+        activeRequestsCount++;
+        text.textContent = message;
+        bar.classList.remove('hidden');
+      } else {
+        activeRequestsCount = Math.max(0, activeRequestsCount - 1);
+        if (activeRequestsCount === 0) {
+          bar.classList.add('hidden');
+        }
+      }
+    }
+
+    // =========================================================================
+    // INISIALISASI, ORIENTASI LAYAR & PWA SERVICE WORKER
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      startLiveWibClock();
+      registerServiceWorker();
+      setupPwaInstallPrompt();
+      autoAdjustHeaderForOrientation();
+
+      // Re-render posisi kursi & penyesuaian header otomatis saat HP diputar Portrait <-> Landscape
+      window.addEventListener('resize', () => {
+        autoAdjustHeaderForOrientation();
+        const activePlayers = appState.players.filter(p => p.active);
+        renderTableSeats(activePlayers);
+      });
+
+      const badge = document.getElementById('modeBadge');
+      if (IS_PREVIEW) {
+        badge.textContent = 'PREVIEW';
+        badge.className = 'hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
+        renderAll();
+      } else {
+        badge.textContent = 'LIVE WIB';
+        badge.className = 'hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        renderAll();
+        syncFromCloud();
+      }
+    });
+
+    function registerServiceWorker() {
+      if ('serviceWorker' in navigator && !IS_PREVIEW) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    }
+
+    function setupPwaInstallPrompt() {
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        document.getElementById('pwaInstallBanner').classList.remove('hidden');
+      });
+
+      document.getElementById('btnInstallPwa').addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        document.getElementById('pwaInstallBanner').classList.add('hidden');
+      });
+
+      document.getElementById('btnClosePwa').addEventListener('click', () => {
+        document.getElementById('pwaInstallBanner').classList.add('hidden');
+      });
+    }
+
+    // =========================================================================
+    // KOMUNIKASI API KE GOOGLE APPS SCRIPT
+    // =========================================================================
+    async function callGasApi(action, payload = {}, loadingMsg = 'Menyimpan ke server...') {
+      if (IS_PREVIEW) return null;
+      const syncIcon = document.getElementById('syncIcon');
+      if (syncIcon) syncIcon.classList.add('animate-spin');
+      setLoading(true, loadingMsg);
+
+      try {
+        const response = await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, roomId: appState.roomId, ...payload })
+        });
+        const result = await response.json();
+        if (!result.success) throw new Error(result.message || 'Gagal memproses data di server');
+        return result.data;
+      } catch (err) {
+        showToast('Koneksi GAS gagal: ' + err.message);
+        return null;
+      } finally {
+        if (syncIcon) syncIcon.classList.remove('animate-spin');
+        setLoading(false);
+      }
+    }
+
+    function applyServerState(data) {
+      if (!data) return;
+      appState.roomId = data.roomId || appState.roomId;
+      appState.session = data.session || 1;
+      appState.targetScore = data.targetScore || 200;
+      if (data.players && data.players.length) {
+        appState.players = data.players;
+      }
+      appState.rounds = data.rounds || [];
+      appState.lurahLogs = data.lurahLogs || [];
+      renderAll();
+    }
+
+    async function syncFromCloud() {
+      if (IS_PREVIEW) {
+        renderAll();
+        showToast('Data Preview diperbarui');
+        return;
+      }
+      const data = await callGasApi('getState', {}, `Memuat data meja ${appState.roomId}...`);
+      if (data) {
+        applyServerState(data);
+        showToast(`Meja ${appState.roomId} tersinkron!`);
+      }
+    }
+
+    // =========================================================================
+    // MANAJEMEN KODE MEJA PUBLIK
+    // =========================================================================
+    function openRoomModal() {
+      document.getElementById('modalRoomInput').value = appState.roomId;
+      document.getElementById('roomModal').classList.remove('hidden');
+    }
+
+    function closeRoomModal() {
+      document.getElementById('roomModal').classList.add('hidden');
+    }
+
+    function generateRandomRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = 'TX-';
+      for (let i = 0; i < 4; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      document.getElementById('modalRoomInput').value = code;
+    }
+
+    async function confirmSwitchRoom() {
+      const raw = document.getElementById('modalRoomInput').value;
+      const clean = raw.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'UMUM';
+      closeRoomModal();
+      await switchRoom(clean);
+    }
+
+    async function applyRoomCodeFromSettings() {
+      const raw = document.getElementById('settingRoomCodeInput').value;
+      const clean = raw.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'UMUM';
+      await switchRoom(clean);
+      switchTab('board');
+    }
+
+    async function switchRoom(newRoomId) {
+      appState.roomId = newRoomId;
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.set('meja', newRoomId);
+      window.history.replaceState({}, '', nextUrl);
+
+      if (IS_PREVIEW) {
+        appState.session = 1;
+        appState.rounds = [];
+        appState.lurahLogs = [];
+        appState.players = JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
+        renderAll();
+        showToast(`Pindah ke Meja ${newRoomId}`);
+        return;
+      }
+
+      const data = await callGasApi('getState', {}, `Membuka Meja ${newRoomId}...`);
+      if (data) {
+        applyServerState(data);
+        showToast(`Berhasil masuk Meja ${newRoomId}`);
+      }
+    }
+
+    // =========================================================================
+    // RENDER SEMUA KOMPONEN UI
+    // =========================================================================
+    function renderAll() {
+      const activePlayers = appState.players.filter(p => p.active);
+      document.getElementById('activeRoomBadge').textContent = appState.roomId;
+      document.getElementById('miniRoomBadge').textContent = appState.roomId;
+      document.getElementById('miniRoundBadge').textContent = appState.rounds.length;
+      document.getElementById('settingRoomCodeInput').value = appState.roomId;
+      document.getElementById('activePlayerCountBadge').textContent = `${activePlayers.length} Pemain`;
+      document.getElementById('sessionNumber').textContent = appState.session;
+      document.getElementById('totalRoundsDisplay').textContent = appState.rounds.length;
+      document.getElementById('nextRoundNumber').textContent = appState.rounds.length + 1;
+      document.getElementById('settingTargetScore').value = appState.targetScore;
+      const centerTargetEl = document.getElementById('tableCenterTarget');
+      if (centerTargetEl) centerTargetEl.textContent = appState.targetScore;
+
+      renderTableSeats(activePlayers);
+      renderRoundInputs(activePlayers);
+      renderHistory();
+      renderPlayerSettings();
+      updatePermissionUI();
+    }
+
+    // Render Karakter & Kursi Pemain Duduk Mengelilingi Meja (Utuh di Portrait & Landscape)
+    function renderTableSeats(activePlayers) {
+      const container = document.getElementById('tableSeatsContainer');
+      if (!container) return;
+
+      const isLandscape = window.innerWidth > window.innerHeight;
+      const count = activePlayers.length;
+      const maxScore = Math.max(...activePlayers.map(p => p.score));
+      const avatarColors = [
+        'from-amber-400 to-orange-600 text-slate-950',
+        'from-emerald-400 to-teal-700 text-slate-950',
+        'from-sky-400 to-blue-700 text-white',
+        'from-rose-400 to-red-700 text-white',
+        'from-purple-400 to-indigo-700 text-white',
+        'from-lime-400 to-green-700 text-slate-950',
+        'from-pink-400 to-rose-700 text-white'
+      ];
+
+      container.innerHTML = activePlayers.map((player, idx) => {
+        const angleDeg = 90 + (360 / count) * idx;
+        const angleRad = (angleDeg * Math.PI) / 180;
+        const radiusX = isLandscape ? 40 : 38;
+        const radiusY = isLandscape ? 33 : 38;
+        const leftPct = 50 + radiusX * Math.cos(angleRad);
+        const topPct = 50 + radiusY * Math.sin(angleRad);
+
+        const isLurah = player.score >= appState.targetScore;
+        const isLeader = player.score === maxScore && maxScore > 0;
+        const initials = player.name
+          .split(' ')
+          .map(w => w[0])
+          .join('')
+          .substring(0, 2)
+          .toUpperCase();
+
+        const colorClass = avatarColors[idx % avatarColors.length];
+
+        return `
+          <div
+            onclick="focusPlayerInput('${player.id}')"
+            style="left: ${leftPct.toFixed(1)}%; top: ${topPct.toFixed(1)}%; transform: translate(-50%, -50%);"
+            class="absolute z-20 flex flex-col items-center cursor-pointer group select-none ${isLeader ? 'seat-leader' : ''}"
+          >
+            ${isLurah
+              ? '<span class="text-sm sm:text-base leading-none -mb-1 drop-shadow">👑</span>'
+              : isLeader
+                ? '<span class="text-xs leading-none -mb-0.5 drop-shadow">⭐</span>'
+                : ''}
+
+            <div class="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br ${colorClass} border-2 ${isLurah ? 'border-amber-300 ring-4 ring-amber-400/40' : 'border-white/90'} shadow-lg flex items-center justify-center font-black text-xs sm:text-sm group-hover:scale-110 transition">
+              ${player.avatar
+                ? `<img src="${player.avatar}" alt="${escapeHtml(player.name)}" class="w-full h-full object-cover rounded-full" />`
+                : `<span>${escapeHtml(initials)}</span>`}
+              <span class="absolute -bottom-1.5 px-1.5 py-0.2 rounded-full text-[10px] font-black shadow border ${player.score < 0 ? 'bg-rose-600 text-white border-rose-300' : isLurah ? 'bg-amber-400 text-slate-950 border-white' : 'bg-slate-950 text-emerald-300 border-emerald-500/50'}">
+                ${player.score}
+              </span>
+            </div>
+
+            <div class="mt-2 px-2 py-0.5 rounded-lg bg-slate-950/90 border ${isLurah ? 'border-gold-500 text-gold-400' : 'border-emerald-700/70 text-white'} text-[10px] sm:text-[11px] font-extrabold max-w-[84px] truncate shadow">
+              ${escapeHtml(player.name)}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function focusPlayerInput(playerId) {
+      switchTab('input');
+      setTimeout(() => {
+        const el = document.getElementById(`input-${playerId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.focus();
+        }
+      }, 120);
+    }
+
+    function renderRoundInputs(activePlayers) {
+      const container = document.getElementById('roundInputsContainer');
+      container.innerHTML = activePlayers.map((player, idx) => {
+        const isLast = idx === activePlayers.length - 1;
+        return `
+          <div class="p-3 rounded-xl bg-felt-950/90 border border-emerald-800/60 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-extrabold text-sm text-white truncate">${escapeHtml(player.name)}</p>
+                <p class="text-[11px] text-emerald-400">Total: <b>${player.score}</b></p>
+              </div>
+              <input
+                type="number"
+                inputmode="numeric"
+                enterkeyhint="${isLast ? 'done' : 'next'}"
+                id="input-${player.id}"
+                data-player-id="${player.id}"
+                data-index="${idx}"
+                placeholder="0"
+                oninput="handleAutoMinus(this)"
+                onkeydown="handleInputEnterKey(event, ${idx}, ${activePlayers.length})"
+                class="round-score-input w-24 text-right font-black text-lg px-3 py-1.5 rounded-xl bg-felt-900 border border-emerald-700/70 text-white focus:outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/30"
+              />
+            </div>
+
+            <!-- Hanya Tombol Tetap: +100 (Habis), +150 (Nge-pray), -50 (Bute'), & 0 -->
+            <div class="flex items-center justify-between gap-1.5 pt-0.5">
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="setPlayerRoundScore('${player.id}', 100)" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-black active:scale-95 transition">
+                  +100 <span class="font-semibold opacity-80">Habis</span>
+                </button>
+                <button type="button" onclick="setPlayerRoundScore('${player.id}', 150)" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-black active:scale-95 transition">
+                  +150 <span class="font-semibold opacity-80">Pray</span>
+                </button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="setPlayerRoundScore('${player.id}', -50)" class="px-2.5 py-1.5 rounded-lg bg-rose-950/90 hover:bg-rose-900 border border-rose-500/40 text-rose-300 text-xs font-black active:scale-95 transition">
+                  -50 <span class="font-semibold opacity-80">Bute'</span>
+                </button>
+                <button type="button" onclick="setPlayerRoundScore('${player.id}', 0)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold active:scale-95 transition">
+                  0
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handleInputEnterKey(e, currentIndex, totalPlayers) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const inputs = document.querySelectorAll('.round-score-input');
+        if (currentIndex + 1 < totalPlayers && inputs[currentIndex + 1]) {
+          inputs[currentIndex + 1].focus();
+        } else {
+          e.target.blur();
+        }
+      }
+    }
+
+    function handleAutoMinus(inputEl) {
+      const raw = inputEl.value.trim();
+      if (raw === '' || raw === '-' || raw === '0') {
+        updateInputColor(inputEl);
+        return;
+      }
+      const num = Number(raw);
+      if (!isNaN(num) && num > 0) {
+        inputEl.value = -Math.abs(num);
+      }
+      updateInputColor(inputEl);
+    }
+
+    function setPlayerRoundScore(playerId, value) {
+      const el = document.getElementById(`input-${playerId}`);
+      if (!el) return;
+      el.value = value;
+      updateInputColor(el);
+    }
+
+    function updateInputColor(el) {
+      const val = Number(el.value) || 0;
+      el.classList.remove('text-emerald-400', 'text-amber-400', 'text-rose-400', 'text-white');
+      if (val >= 150) el.classList.add('text-amber-400');
+      else if (val > 0) el.classList.add('text-emerald-400');
+      else if (val < 0) el.classList.add('text-rose-400');
+      else el.classList.add('text-white');
+    }
+
+    function clearRoundInputs() {
+      document.querySelectorAll('.round-score-input').forEach(el => {
+        el.value = '';
+        updateInputColor(el);
+      });
+      document.getElementById('roundNote').value = '';
+    }
+
+    async function submitRoundScore(e) {
+      e.preventDefault();
+      if (!canEdit()) {
+        showToast('Mode Penonton: Login sebagai Admin untuk input score');
+        return;
+      }
+
+      const activePlayers = appState.players.filter(p => p.active);
+      const scoresMap = {};
+      let hasAnyValue = false;
+
+      activePlayers.forEach(p => {
+        const el = document.getElementById(`input-${p.id}`);
+        let val = el && el.value !== '' ? Number(el.value) : 0;
+        if (val > 0 && val !== 100 && val !== 150) {
+          val = -Math.abs(val);
+        }
+        if (val !== 0) hasAnyValue = true;
+        scoresMap[p.id] = val;
+      });
+
+      if (!hasAnyValue) {
+        showToast('Isi minimal satu score pemain terlebih dahulu');
+        return;
+      }
+
+      const note = document.getElementById('roundNote').value.trim();
+      const roundNumber = appState.rounds.length + 1;
+      const { dateIso, dateIndo, timeWib } = getWibNow();
+
+      appState.players.forEach(p => {
+        if (p.active && scoresMap[p.id] !== undefined) {
+          p.score += scoresMap[p.id];
+        }
+      });
+
+      const roundRecord = {
+        dateIso,
+        round: roundNumber,
+        timestamp: `${timeWib} WIB`,
+        scores: scoresMap,
+        note
+      };
+      appState.rounds.push(roundRecord);
+
+      const winners = appState.players
+        .filter(p => p.active && p.score >= appState.targetScore)
+        .sort((a, b) => b.score - a.score);
+
+      if (winners.length > 0) {
+        const topLurah = winners[0];
+        appState.lurahLogs.unshift({
+          logId: 'LRH-' + Date.now(),
+          dateIso,
+          dateLabel: dateIndo,
+          timeWib: `${timeWib} WIB`,
+          session: appState.session,
+          name: topLurah.name,
+          score: topLurah.score,
+          rounds: roundNumber
+        });
+        showLurahCelebration(topLurah, roundNumber);
+      }
+
+      clearRoundInputs();
+      renderAll();
+      switchTab('board');
+      showToast(`Score Ronde #${roundNumber} dicatat (${timeWib} WIB)`);
+
+      if (!IS_PREVIEW) {
+        const updated = await callGasApi('addRound', {
+          session: appState.session,
+          round: roundNumber,
+          players: appState.players,
+          scoresMap,
+          note,
+          winner: winners.length > 0 ? winners[0] : null
+        }, `Menyimpan Score Ronde #${roundNumber}...`);
+        if (updated) applyServerState(updated);
+      }
+    }
+
+    // =========================================================================
+    // RIWAYAT, FILTER TANGGAL & HAPUS HISTORY LURAH
+    // =========================================================================
+    function setFilterTodayWib() {
+      const { dateIso } = getWibNow();
+      document.getElementById('historyDateFilter').value = dateIso;
+      renderHistory();
+    }
+
+    function clearDateFilter() {
+      document.getElementById('historyDateFilter').value = '';
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const selectedDate = document.getElementById('historyDateFilter').value;
+
+      const filteredLurah = selectedDate
+        ? appState.lurahLogs.filter(l => l.dateIso === selectedDate)
+        : appState.lurahLogs;
+
+      const lurahContainer = document.getElementById('lurahHistoryList');
+      const btnClearAll = document.getElementById('btnClearAllLurah');
+      btnClearAll.classList.toggle('hidden', appState.lurahLogs.length === 0);
+
+      if (filteredLurah.length === 0) {
+        lurahContainer.innerHTML = `<p class="text-xs text-emerald-400/70 italic">${selectedDate ? 'Tidak ada Lurah terpilih pada tanggal tersebut.' : 'Belum ada Lurah terpilih pada meja ini.'}</p>`;
+      } else {
+        lurahContainer.innerHTML = filteredLurah.map(log => `
+          <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-extrabold text-gold-400 text-sm truncate">👑 ${escapeHtml(log.name)}</p>
+              <p class="text-[11px] text-emerald-300">Sesi #${log.session} • ${log.dateLabel || log.dateIso} ${log.timeWib || ''} (${log.rounds} Ronde)</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-black text-sm text-white">${log.score} Poin</span>
+              <button onclick="confirmDeleteSingleLurah('${log.logId}', '${escapeHtml(log.name)}')" title="Hapus catatan Lurah ini" class="p-1.5 rounded-lg bg-rose-950/90 hover:bg-rose-900 border border-rose-500/30 text-rose-300 text-xs font-bold active:scale-95 transition">
+                🗑️
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const filteredRounds = selectedDate
+        ? appState.rounds.filter(r => r.dateIso === selectedDate)
+        : appState.rounds;
+
+      const roundContainer = document.getElementById('roundHistoryList');
+      if (filteredRounds.length === 0) {
+        roundContainer.innerHTML = `<p class="text-xs text-emerald-400/70 italic">${selectedDate ? 'Tidak ada riwayat score pada tanggal tersebut.' : 'Belum ada riwayat score pada sesi ini.'}</p>`;
+        return;
+      }
+
+      roundContainer.innerHTML = [...filteredRounds].reverse().map(r => {
+        const badges = Object.entries(r.scores).map(([pid, sc]) => {
+          const p = appState.players.find(item => item.id === pid);
+          const pName = p ? p.name : pid;
+          const color = sc > 0 ? 'text-emerald-300 bg-emerald-950/90 border-emerald-700/50' :
+                        sc < 0 ? 'text-rose-300 bg-rose-950/80 border-rose-700/40' : 'text-slate-400 bg-slate-900 border-slate-700/40';
+          return `<span class="px-2 py-1 rounded-lg border text-[11px] font-bold ${color}">${escapeHtml(pName)}: ${sc > 0 ? '+' + sc : sc}</span>`;
+        }).join('');
+
+        return `
+          <div class="p-3 rounded-xl bg-felt-950/85 border border-emerald-800/60 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-extrabold text-gold-400">Ronde #${r.round}</span>
+              <span class="text-emerald-400/70">${r.dateIso || ''} • ${r.timestamp}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">${badges}</div>
+            ${r.note ? `<p class="text-[11px] text-emerald-300/80 italic">"${escapeHtml(r.note)}"</p>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function confirmDeleteSingleLurah(logId, winnerName) {
+      if (!canEdit()) {
+        showToast('Login sebagai Admin untuk menghapus history');
+        return;
+      }
+      openConfirmModal(
+        'Hapus Catatan Lurah?',
+        `Hapus riwayat Lurah atas nama "${winnerName}" dari daftar?`,
+        async () => {
+          appState.lurahLogs = appState.lurahLogs.filter(l => l.logId !== logId);
+          renderHistory();
+          showToast('Catatan Lurah dihapus');
+          if (!IS_PREVIEW) {
+            const updated = await callGasApi('deleteLurahLog', { logId }, 'Menghapus catatan Lurah...');
+            if (updated) applyServerState(updated);
+          }
+        }
+      );
+    }
+
+    function confirmClearAllLurah() {
+      if (!canEdit()) {
+        showToast('Login sebagai Admin untuk menghapus history');
+        return;
+      }
+      openConfirmModal(
+        'Hapus Semua Daftar Lurah?',
+        `Seluruh riwayat Lurah terpilih pada Meja ${appState.roomId} akan dihapus permanen.`,
+        async () => {
+          appState.lurahLogs = [];
+          renderHistory();
+          showToast('Semua daftar Lurah dihapus');
+          if (!IS_PREVIEW) {
+            const updated = await callGasApi('clearAllLurahLogs', {}, 'Menghapus semua daftar Lurah...');
+            if (updated) applyServerState(updated);
+          }
+        }
+      );
+    }
+
+    // =========================================================================
+    // PENGATURAN PEMAIN FLEKSIBEL (2 - 7 ORANG), RESET NAMA & RESET TOTAL DATA
+    // =========================================================================
+    function renderPlayerSettings() {
+      const container = document.getElementById('playerSettingsList');
+      const activeCount = appState.players.filter(p => p.active).length;
+      document.getElementById('settingsActiveCounter').textContent = `${activeCount} / 7 Aktif`;
+
+      container.innerHTML = appState.players.map((p, idx) => `
+        <div class="flex items-center gap-2 p-2 rounded-xl bg-felt-950/90 border ${p.active ? 'border-emerald-700/60' : 'border-slate-800 opacity-60'}">
+          <input
+            type="checkbox"
+            id="active-${p.id}"
+            ${p.active ? 'checked' : ''}
+            onchange="togglePlayerSlot('${p.id}', this)"
+            class="w-5 h-5 rounded accent-amber-500 cursor-pointer shrink-0"
+          />
+          <!-- Tombol Upload / Crop Foto Wajah -->
+          <button
+            type="button"
+            onclick="triggerAvatarPicker('${p.id}')"
+            title="Pasang / Crop Foto Wajah"
+            class="relative w-10 h-10 rounded-full bg-emerald-900 border border-gold-500/60 flex items-center justify-center overflow-hidden shrink-0 group active:scale-95 transition"
+          >
+            ${p.avatar
+              ? `<img src="${p.avatar}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover" />`
+              : `<span class="text-xs font-black text-gold-400">#${idx + 1}</span>`}
+            <span class="absolute bottom-0 inset-x-0 bg-black/70 text-[9px] font-bold text-white leading-tight py-0.5">📷</span>
+          </button>
+          <input
+            type="text"
+            id="name-${p.id}"
+            value="${escapeHtml(p.name)}"
+            placeholder="Nama Pemain ${idx + 1}"
+            class="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-felt-900 border border-emerald-800 text-sm font-bold text-white focus:outline-none focus:border-gold-500"
+          />
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // FITUR UPLOAD & CROP WAJAH INTERAKTIF (GESER & ZOOM)
+    // =========================================================================
+    let cropTargetPlayerId = null;
+    let cropImageObj = null;
+    let cropZoom = 1;
+    let cropOffsetX = 0;
+    let cropOffsetY = 0;
+    let isDraggingCrop = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+
+    function triggerAvatarPicker(playerId) {
+      cropTargetPlayerId = playerId;
+      const fileInput = document.getElementById('avatarFileInput');
+      fileInput.value = '';
+      fileInput.click();
+    }
+
+    function handleAvatarFileSelected(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file || !cropTargetPlayerId) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          cropImageObj = img;
+          const canvasSize = 224;
+          const minSide = Math.min(img.width, img.height);
+          cropZoom = canvasSize / minSide;
+          cropOffsetX = (canvasSize - img.width * cropZoom) / 2;
+          cropOffsetY = (canvasSize - img.height * cropZoom) / 2;
+
+          const zoomInput = document.getElementById('cropZoomRange');
+          zoomInput.min = (cropZoom * 0.6).toFixed(2);
+          zoomInput.max = (cropZoom * 3.2).toFixed(2);
+          zoomInput.value = cropZoom.toFixed(2);
+
+          const p = appState.players.find(item => item.id === cropTargetPlayerId);
+          document.getElementById('cropPlayerTitle').textContent = `Wajah: ${p ? p.name : cropTargetPlayerId} (geser & zoom)`;
+
+          document.getElementById('cropModal').classList.remove('hidden');
+          drawCropCanvas();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function drawCropCanvas() {
+      const canvas = document.getElementById('cropCanvas');
+      if (!canvas || !cropImageObj) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#04130c';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(
+        cropImageObj,
+        cropOffsetX,
+        cropOffsetY,
+        cropImageObj.width * cropZoom,
+        cropImageObj.height * cropZoom
+      );
+    }
+
+    function updateCropZoom(newZoomVal) {
+      if (!cropImageObj) return;
+      const canvas = document.getElementById('cropCanvas');
+      const nextZoom = parseFloat(newZoomVal);
+      const centerX = canvas.width / 2;
+      const centerY = canvas.height / 2;
+
+      cropOffsetX = centerX - ((centerX - cropOffsetX) / cropZoom) * nextZoom;
+      cropOffsetY = centerY - ((centerY - cropOffsetY) / cropZoom) * nextZoom;
+      cropZoom = nextZoom;
+      drawCropCanvas();
+    }
+
+    // Event Mouse & Touch untuk Menggeser Foto di Kanvas Crop
+    (function setupCropDragEvents() {
+      window.addEventListener('DOMContentLoaded', () => {
+        const canvas = document.getElementById('cropCanvas');
+        if (!canvas) return;
+
+        const startDrag = (clientX, clientY) => {
+          isDraggingCrop = true;
+          dragStartX = clientX - cropOffsetX;
+          dragStartY = clientY - cropOffsetY;
+        };
+        const moveDrag = (clientX, clientY) => {
+          if (!isDraggingCrop) return;
+          cropOffsetX = clientX - dragStartX;
+          cropOffsetY = clientY - dragStartY;
+          drawCropCanvas();
+        };
+        const endDrag = () => {
+          isDraggingCrop = false;
+        };
+
+        canvas.addEventListener('mousedown', (e) => startDrag(e.clientX, e.clientY));
+        window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
+        window.addEventListener('mouseup', endDrag);
+
+        canvas.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 1) {
+            startDrag(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+        canvas.addEventListener('touchmove', (e) => {
+          if (isDraggingCrop && e.touches.length === 1) {
+            moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+        canvas.addEventListener('touchend', endDrag);
+      });
+    })();
+
+    function applyCroppedAvatar() {
+      if (!cropTargetPlayerId || !cropImageObj) return;
+      const srcCanvas = document.getElementById('cropCanvas');
+
+      // Render ke ukuran ringkas 140x140 JPEG agar ringan disimpan ke Google Sheets
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = 140;
+      outCanvas.height = 140;
+      const outCtx = outCanvas.getContext('2d');
+      outCtx.drawImage(srcCanvas, 0, 0, 140, 140);
+
+      const compressedDataUrl = outCanvas.toDataURL('image/jpeg', 0.78);
+      const targetPlayer = appState.players.find(p => p.id === cropTargetPlayerId);
+      if (targetPlayer) {
+        targetPlayer.avatar = compressedDataUrl;
+      }
+
+      closeCropModal();
+      renderAll();
+      showToast('Foto wajah dipasang! Klik Simpan Pengaturan Pemain untuk simpan ke server.');
+    }
+
+    function removePlayerAvatarFromCrop() {
+      if (cropTargetPlayerId) {
+        const targetPlayer = appState.players.find(p => p.id === cropTargetPlayerId);
+        if (targetPlayer) targetPlayer.avatar = '';
+      }
+      closeCropModal();
+      renderAll();
+      showToast('Foto wajah dihapus');
+    }
+
+    function closeCropModal() {
+      document.getElementById('cropModal').classList.add('hidden');
+      cropImageObj = null;
+      cropTargetPlayerId = null;
+    }
+
+    function togglePlayerSlot(playerId, checkboxEl) {
+      const checkedBoxes = document.querySelectorAll('#playerSettingsList input[type="checkbox"]:checked');
+      if (checkedBoxes.length < 2) {
+        checkboxEl.checked = true;
+        showToast('Minimal harus ada 2 pemain aktif!');
+        return;
+      }
+      document.getElementById('settingsActiveCounter').textContent = `${checkedBoxes.length} / 7 Aktif`;
+    }
+
+    async function savePlayerSettings() {
+      if (!canEdit()) {
+        showToast('Login sebagai Admin untuk mengubah pengaturan');
+        return;
+      }
+
+      const newTarget = Number(document.getElementById('settingTargetScore').value) || 200;
+      const updatedPlayers = appState.players.map((p, idx) => {
+        const isChecked = document.getElementById(`active-${p.id}`).checked;
+        const customName = document.getElementById(`name-${p.id}`).value.trim() || DEFAULT_PLAYERS[idx].name;
+        return {
+          ...p,
+          active: isChecked,
+          name: customName
+        };
+      });
+
+      const activeCount = updatedPlayers.filter(p => p.active).length;
+      if (activeCount < 2 || activeCount > 7) {
+        showToast('Jumlah pemain harus antara 2 sampai 7 orang');
+        return;
+      }
+
+      appState.targetScore = newTarget;
+      appState.players = updatedPlayers;
+      renderAll();
+      switchTab('board');
+      showToast(`Pengaturan disimpan (${activeCount} pemain aktif)`);
+
+      if (!IS_PREVIEW) {
+        const updated = await callGasApi('saveSettings', {
+          targetScore: appState.targetScore,
+          players: appState.players
+        }, 'Menyimpan pengaturan pemain...');
+        if (updated) applyServerState(updated);
+      }
+    }
+
+    function confirmResetDefaultPlayers() {
+      openConfirmModal(
+        'Reset ke Nama Awal?',
+        'Semua nama pemain akan dikembalikan ke daftar awal (Pa Haji, Mas Sipur, Bang Majid, Mas Pri, Pa RT, Om Ari, Pa Wahyu) dengan 7 pemain aktif.',
+        async () => {
+          appState.players = appState.players.map((p, idx) => ({
+            ...p,
+            name: DEFAULT_PLAYERS[idx].name,
+            active: true
+          }));
+          renderAll();
+          showToast('Nama pemain dikembalikan ke awal');
+          if (!IS_PREVIEW) {
+            const updated = await callGasApi('saveSettings', {
+              targetScore: appState.targetScore,
+              players: appState.players
+            }, 'Mereset nama pemain...');
+            if (updated) applyServerState(updated);
+          }
+        }
+      );
+    }
+
+    function confirmResetScores() {
+      if (!canEdit()) {
+        showToast('Login sebagai Admin untuk mereset skor');
+        return;
+      }
+      openConfirmModal(
+        'Mulai Sesi Baru (Skor 0)?',
+        'Skor seluruh pemain kembali menjadi 0 dan lanjut ke Sesi berikutnya. Daftar Lurah sebelumnya tetap tersimpan.',
+        async () => {
+          appState.session += 1;
+          appState.rounds = [];
+          appState.players.forEach(p => { p.score = 0; });
+          renderAll();
+          showToast(`Memulai Sesi #${appState.session} (Skor 0)`);
+          if (!IS_PREVIEW) {
+            const updated = await callGasApi('resetSession', {
+              session: appState.session,
+              players: appState.players
+            }, 'Memulai sesi baru...');
+            if (updated) applyServerState(updated);
+          }
+        }
+      );
+    }
+
+    function confirmHardResetAll() {
+      if (!canEdit()) {
+        showToast('Login sebagai Admin untuk menghapus semua data');
+        return;
+      }
+      openConfirmModal(
+        'Hapus Semua History & Reset Total?',
+        `PERINGATAN: Seluruh riwayat ronde, seluruh daftar Lurah di Meja ${appState.roomId}, dan skor saat ini akan dihapus total menjadi 0 (Sesi #1). Lanjutkan?`,
+        async () => {
+          appState.session = 1;
+          appState.rounds = [];
+          appState.lurahLogs = [];
+          appState.players.forEach(p => { p.score = 0; });
+          renderAll();
+          switchTab('board');
+          showToast(`Meja ${appState.roomId} di-reset bersih!`);
+          if (!IS_PREVIEW) {
+            const updated = await callGasApi('hardResetAll', {}, 'Menghapus semua data meja...');
+            if (updated) applyServerState(updated);
+          }
+        }
+      );
+    }
+
+    function undoLastRound() {
+      if (!canEdit()) return;
+      if (appState.rounds.length === 0) {
+        showToast('Tidak ada ronde untuk dihapus');
+        return;
+      }
+      openConfirmModal(
+        'Hapus Ronde Terakhir?',
+        'Poin pada ronde terakhir akan ditarik kembali dari total skor pemain.',
+        async () => {
+          const lastRound = appState.rounds.pop();
+          appState.players.forEach(p => {
+            if (lastRound.scores[p.id] !== undefined) {
+              p.score -= lastRound.scores[p.id];
+            }
+          });
+          renderAll();
+          showToast(`Ronde #${lastRound.round} dibatalkan`);
+          if (!IS_PREVIEW) {
+            const updated = await callGasApi('undoRound', {
+              session: appState.session,
+              players: appState.players
+            }, 'Membatalkan ronde terakhir...');
+            if (updated) applyServerState(updated);
+          }
+        }
+      );
+    }
+
+    // =========================================================================
+    // MODAL LURAH, KONFIRMASI & NAVIGASI TAB
+    // =========================================================================
+    function showLurahCelebration(winner, roundNumber) {
+      document.getElementById('winnerNameDisplay').textContent = winner.name;
+      document.getElementById('winnerScoreDisplay').textContent = winner.score;
+      document.getElementById('winnerRoundDisplay').textContent = roundNumber;
+
+      const sorted = appState.players.filter(p => p.active).sort((a, b) => b.score - a.score);
+      document.getElementById('winnerStandingsSummary').innerHTML = sorted.map((p, i) => `
+        <div class="flex items-center justify-between text-xs ${i === 0 ? 'text-gold-400 font-black' : 'text-emerald-200'}">
+          <span>#${i + 1} ${escapeHtml(p.name)}</span>
+          <span>${p.score} poin</span>
+        </div>
+      `).join('');
+
+      document.getElementById('lurahModal').classList.remove('hidden');
+    }
+
+    function closeLurahModal() {
+      document.getElementById('lurahModal').classList.add('hidden');
+    }
+
+    async function startNewSessionAfterWin() {
+      closeLurahModal();
+      appState.session += 1;
+      appState.rounds = [];
+      appState.players.forEach(p => { p.score = 0; });
+      renderAll();
+      showToast(`Sesi #${appState.session} dimulai!`);
+      if (!IS_PREVIEW) {
+        const updated = await callGasApi('resetSession', {
+          session: appState.session,
+          players: appState.players
+        }, 'Menyiapkan sesi baru...');
+        if (updated) applyServerState(updated);
+      }
+    }
+
+    function switchTab(tabName) {
+      ['board', 'input', 'history', 'settings'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.add('hidden');
+        const btn = document.getElementById(`nav-${t}`);
+        btn.classList.remove('text-gold-400', 'bg-emerald-900/50');
+        btn.classList.add('text-emerald-300/70');
+      });
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`nav-${tabName}`);
+      activeBtn.classList.add('text-gold-400', 'bg-emerald-900/50');
+      activeBtn.classList.remove('text-emerald-300/70');
+    }
+
+    // =========================================================================
+    // LOGIN / HAK AKSES (MODE BEBAS, ADMIN, PESERTA)
+    // =========================================================================
+    function canEdit() {
+      return appState.role === 'free' || appState.role === 'admin';
+    }
+
+    function updatePermissionUI() {
+      const btn = document.getElementById('btnAuthStatus');
+      if (appState.role === 'admin') btn.textContent = 'Admin';
+      else if (appState.role === 'peserta') btn.textContent = 'Penonton';
+      else btn.textContent = 'Bebas';
+    }
+
+    function openAuthModal() {
+      document.getElementById('authModal').classList.remove('hidden');
+    }
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.add('hidden');
+    }
+
+    function setFreeMode() {
+      appState.role = 'free';
+      updatePermissionUI();
+      closeAuthModal();
+      showToast('Mode Bebas aktif: Semua bisa mencatat');
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById('loginUser').value.trim();
+      const p = document.getElementById('loginPass').value.trim();
+
+      if (IS_PREVIEW) {
+        if (u === 'admin' && (p === 'edudigital' || p === 'admin2026')) {
+          appState.role = 'admin';
+          updatePermissionUI();
+          closeAuthModal();
+          showToast('Login sebagai Admin berhasil');
+        } else if (u === 'peserta' && p === 'edudigital') {
+          appState.role = 'peserta';
+          updatePermissionUI();
+          closeAuthModal();
+          showToast('Login sebagai Penonton (Lihat Saja)');
+        } else {
+          showToast('Username atau password salah');
+        }
+        return;
+      }
+
+      const res = await callGasApi('login', { username: u, password: p }, 'Memeriksa akun...');
+      if (res && res.role) {
+        appState.role = res.role;
+        updatePermissionUI();
+        closeAuthModal();
+        showToast(`Login sebagai ${res.role.toUpperCase()} berhasil`);
+      }
+    }
+
+    function openConfirmModal(title, msg, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = msg;
+      confirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirmActionBtn').addEventListener('click', async () => {
+      if (confirmCallback) await confirmCallback();
+      closeConfirmModal();
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>

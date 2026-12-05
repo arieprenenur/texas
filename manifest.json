@@ -1,0 +1,19 @@
+{
+"name": "TEXAS - Penghitung Skor Kartu",
+"short_name": "TEXAS",
+"description": "Aplikasi penghitung skor kartu remi (target 200 poin Lurah) untuk 2 sampai 7 pemain.",
+"start_url": "/",
+"scope": "/",
+"display": "standalone",
+"orientation": "any",
+"background_color": "#04130c",
+"theme_color": "#071f14",
+"icons": [
+{
+"src": "/icon.svg",
+"sizes": "any",
+"type": "image/svg+xml",
+"purpose": "any maskable"
+}
+]
+}
